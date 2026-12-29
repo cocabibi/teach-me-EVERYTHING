@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect } from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { useStore } from "./lib/store";
+import { AgentRequests } from "./components/AgentRequests";
+import { InstructorBar } from "./components/InstructorBar";
 import { Sidebar } from "./components/Sidebar";
 import { TopBar } from "./components/TopBar";
 import { Toasts } from "./components/Toasts";
@@ -10,7 +12,6 @@ import { useLesson } from "./features/lesson/state";
 import { LearnView } from "./features/learn/LearnView";
 import { useSync } from "./lib/sync";
 import { useInbox } from "./lib/inbox";
-import { cx } from "./lib/util";
 import { hideBoot } from "./lib/boot";
 
 const LessonPlayer = lazy(() => import("./features/lesson/LessonPlayer").then((m) => ({ default: m.LessonPlayer })));
@@ -116,13 +117,13 @@ export function App() {
       <Sidebar />
       <main className="relative flex min-w-0 flex-1 flex-col">
         <TopBar />
-        <div className={cx("flex min-h-0 flex-1")}>
+        <div className="workspace-panels flex min-h-0 flex-1">
           {calcOpen && !run && (
             <Suspense fallback={null}>
               <CalculatorPanel />
             </Suspense>
           )}
-          <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden" data-read-root>
+          <div className="@container relative min-h-0 min-w-0 flex-1 overflow-hidden" data-read-root>
             <Suspense fallback={<Loading />}>
               {view === "learn" && <LearnView />}
               {view === "explore" && <ExploreView />}
@@ -136,6 +137,7 @@ export function App() {
             </Suspense>
           </div>
         </div>
+        {!run && ["learn","notes","explore","review","knowledge"].includes(view) && <InstructorBar/>}
       </main>
       </div>
       {run && (
@@ -148,6 +150,7 @@ export function App() {
           <Tour />
         </Suspense>
       )}
+      <AgentRequests/>
       <Toasts />
     </div>
   );

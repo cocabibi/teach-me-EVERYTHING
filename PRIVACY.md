@@ -1,12 +1,18 @@
 # Axiom privacy policy
 
-Last updated: December 2, 2026
+Updated for Teach Me 2.4
 
 Axiom is a learning app that runs on your computer. The developer of Axiom does not run any server for it, does not collect analytics, does not show ads, and never receives or sells your data.
 
 ## What stays on your computer
 
 Your goals, concepts, progress, chats, settings and attached files are saved on your computer in the `.axiom` folder in your user profile. You can export or delete them at any time (Settings → Sync & data).
+
+The optional starting point, recent explanations, tutor follow-ups, diagrams and notes are saved with your study data. Relevant history and your starting point can accompany a request to your chosen AI provider. Sync includes your study data when enabled.
+
+## Connected assistants
+
+If you configure a local MCP client, it can submit study observations while Teach Me is open. Turn this off under Settings → Learning → Automatic study history. Requests to read your learning data or change your materials require approval in the app. Review the request before sharing information with the connected assistant and its provider.
 
 ## What is sent to services you choose
 
@@ -19,7 +25,7 @@ Your goals, concepts, progress, chats, settings and attached files are saved on 
 
 ## Children
 
-Axiom does not ask for your name, age, email or any account with the developer. Students should follow their school's or their parents' rules for the AI provider they connect.
+You can select a preferred age group for explanations without giving your age or date of birth. Teach Me does not require a name, email or account with the developer. Students should follow their school's or their parents' rules for the AI provider they connect.
 
 ## Contact
 

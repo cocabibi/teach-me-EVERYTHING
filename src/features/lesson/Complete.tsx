@@ -57,7 +57,7 @@ export function LessonComplete({ run, summary, onClose }: { run: LessonRun; summ
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.repeat || (e.target as HTMLElement)?.closest?.("button, summary")) return;
+      if (document.querySelector('[role="dialog"]') || e.repeat || (e.target as HTMLElement)?.closest?.("button, summary")) return;
       if (e.key === "Enter") {
         e.preventDefault();
         advanceRef.current();

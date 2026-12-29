@@ -97,7 +97,7 @@ function Scientific() {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-[490px] flex-1 flex-col [@media(min-height:761px)]:min-h-[600px]">
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-3 text-right">
         {history.map((h, i) => (
           <button key={i} onClick={() => press(h.value)} className="block w-full rounded-lg px-2 py-1 text-right hover:bg-hover" title="Insert result">
@@ -156,7 +156,7 @@ function Scientific() {
   );
 }
 
-export function CalculatorPanel() {
+export function CalculatorPanel({onClose}: {onClose?:()=>void} = {}) {
   const set = useStore((s) => s.set);
   const [mode, setMode] = useState<Mode>(() => (localStorage.getItem("axiom.calc.mode") as Mode) || "sci");
   useEffect(() => {
@@ -167,7 +167,7 @@ export function CalculatorPanel() {
     }
   }, [mode]);
   return (
-    <aside data-calc className={cx("flex shrink-0 flex-col border-r border-line-soft bg-side animate-fade", mode === "ti84" ? "w-[380px]" : "w-[320px]")}>
+    <aside data-calc className={cx("flex shrink-0 flex-col overflow-y-auto border-r border-line-soft bg-side animate-fade", mode === "ti84" ? "w-[380px]" : "w-[320px]")}>
       <div className="flex items-center gap-2 border-b border-line-soft px-3 py-2">
         <Segmented
           value={mode}
@@ -178,7 +178,7 @@ export function CalculatorPanel() {
           ]}
         />
         <div className="flex-1" />
-        <IconButton label="Close calculator" onClick={() => set({ calcOpen: false })}>
+        <IconButton label="Close calculator" onClick={onClose ?? (() => set({ calcOpen: false }))}>
           <X size={17} />
         </IconButton>
       </div>

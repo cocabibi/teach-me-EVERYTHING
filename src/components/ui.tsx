@@ -131,14 +131,14 @@ export function Modal({
   }, [open, onClose, dismissable]);
   if (!open) return null;
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade">
+    <div className="app-modal fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade">
       <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" onClick={() => dismissable && onClose()} />
       <div
         ref={ref}
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
-        className={cx("relative flex max-h-[calc(100vh-2rem)] w-full flex-col overflow-hidden rounded-3xl border border-line bg-card shadow-2xl animate-pop", wide ? "max-w-3xl" : "max-w-lg")}
+        className={cx("relative flex max-h-full w-full flex-col overflow-hidden rounded-3xl border border-line bg-card shadow-2xl animate-pop", wide ? "max-w-3xl" : "max-w-lg")}
       >
         {(title || dismissable) && (
           <div className="flex shrink-0 items-start gap-3 px-6 pt-5 pb-2">

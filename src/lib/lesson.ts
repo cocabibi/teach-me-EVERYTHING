@@ -5,6 +5,8 @@ import { completeArrayItems, partialStringField } from "@shared/json";
 import { SOLVE_PROMPT, REVIEW_PROMPT, REPAIR_PROMPT, VERIFY_PROMPT, WALKTHROUGH_PROMPT } from "@shared/prompts";
 import { tryNumber } from "@shared/mathexpr";
 import { comesBefore, comesLater } from "@shared/path";
+import { teachingPlan, foundations } from "./adaptation";
+import { teachingHistory } from "./teachingHistory";
 import { ask, askJson, learnerContext, prompt, styleInstructions } from "./ai";
 import { applyEvidence, chooseStyle, logActivity, markKnown, rewardStyle, scheduleReview, touchStreak, XP, addXp, type LessonStyle } from "./learning";
 import { useStore } from "./store";
@@ -61,6 +63,7 @@ export interface LessonRun {
   results: Record<string, CardResult>;
   /** Streak day before the run started, to tell whether this run extended it. */
   streakDay?: string;
+  currentStep?: {conceptId:string; type:string; text:string; options?:string[]};
 }
 
 const str = (v: unknown, max = 4000) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -158,6 +161,12 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 /** An earlier idea worth a quick retrieval question at the start of this lesson. */
 export function pickWarmup(model: Model, concept: Concept, goal?: Goal): Concept | null {
+  const basics = foundations(model, concept);
+  if (concept.gap || basics.some(c => c.gap || c.status === "shaky")) return null;
+  const p = goal?.startingPoint;
+  if (p?.experience === "new" && !concept.evidence.length) return null;
+  const selected = basics.find(c => c.id === p?.revisit && c.status !== "mastered");
+  if (selected) return selected.evidence.length && selected.mastery > 0.3 ? selected : null;
   const now = Date.now();
   const pool = Object.values(model.concepts).filter(
     (c) => c.id !== concept.id && c.evidence.length && c.mastery > 0.3 && (!goal || c.goalIds.includes(goal.id) || concept.prereqs.includes(c.id)),
@@ -205,9 +214,11 @@ export function lessonContext(model: Model, concept: Concept, goal?: Goal, cardC
     goal ? `GOAL: ${goal.title}${goal.summary ? `: ${goal.summary}` : ""}` : "",
     `CONCEPT TO TEACH: ${concept.name} (${concept.id}): ${concept.summary}`,
     `Kind: ${concept.kind}. Difficulty ${concept.difficulty} of 5.`,
-    `LEARNER'S CURRENT MASTERY: ${pct(concept.mastery)} (${concept.status}${seen ? `, ${seen} answers so far` : ", first time seeing it"}).`,
+    `LEARNER'S CURRENT MASTERY: ${pct(concept.mastery)} (${concept.status}${seen ? `, ${seen} answers so far` : concept.taught?.length ? ", previously shown but not yet assessed" : ", no recorded answers"}).`,
     prereqs ? `BUILDS ON:\n${prereqs}` : "",
-    before ? `ALREADY COVERED EARLIER IN THIS PATH (you may use these):\n${before}` : "",
+    teachingHistory(model, goal, concept.id),
+    teachingPlan(model, goal, concept),
+    before ? `EARLIER ON THE MAP (not proof of learning):\n${before}` : "",
     later
       ? `COMES LATER IN THIS PATH (do not teach or rely on these yet; at most mention that one is coming):\n${later}\nTeach this concept from the ground up using only what is listed above. If this idea has a formula or rule, build it here from the idea itself before using it.`
       : "",

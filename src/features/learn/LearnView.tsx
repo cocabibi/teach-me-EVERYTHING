@@ -2,15 +2,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Plus, Star, Check, Crown, Sparkles, Trash2, MessageSquare, Loader2, Target, Zap, RotateCcw, Flame } from "lucide-react";
 import type { Concept, Goal } from "@shared/types";
 import { useStore } from "@/lib/store";
-import { dueConcepts, goalProgress, liveStreak, nextConcept, nodeState, todayXp, unitsFor, type NodeState, type PathUnit } from "@/lib/learning";
+import { goalProgress, nextConcept, nodeState, unitsFor, type NodeState, type PathUnit } from "@/lib/learning";
 import { continueMapping, deleteGoal, isMapping, stopMapping } from "@/lib/goals";
-import { newSession, send as sendChat } from "@/lib/chat";
-import { coachAdvice } from "@/lib/coach";
+import { newSession } from "@/lib/chat";
 import { useLesson } from "@/features/lesson/state";
 import { Bot, SpeechBubble } from "@/components/Bot";
 import { Button, Card, Empty, Modal, ProgressBar, Ring, Pill } from "@/components/ui";
 import { MathText } from "@/components/Markdown";
 import { cx, plural } from "@/lib/util";
+import { StartingPointDialog } from "./StartingPointDialog";
 import { NewGoalDialog } from "./NewGoalDialog";
 
 const UNIT_COLORS = ["#7c5cff", "#1d9bf0", "#00d4a4", "#ff9600", "#ff4b6e", "#ffc800"];
@@ -20,7 +20,6 @@ const OFFSETS = [0, 52, 84, 52, 0, -52, -84, -52];
 
 export function LearnView() {
   const goals = useStore((s) => s.data.model.goals);
-  const model = useStore((s) => s.data.model);
   const goalId = useStore((s) => s.goalId);
   const set = useStore((s) => s.set);
   const draft = useStore((s) => s.newGoalDraft);
@@ -59,14 +58,12 @@ export function LearnView() {
 
   return (
     <div className="flex h-full min-h-0">
-      <div className="min-w-0 flex-1 overflow-y-auto glow-top" id="learn-scroll">
+      <div className="@container min-w-0 flex-1 overflow-y-auto glow-top" id="learn-scroll">
         <div className="mx-auto w-full max-w-[640px] px-5 pb-32 pt-6">
           <GoalHeader goal={goal} list={list} onNew={() => setNewOpen(true)} />
-          <CompactBar goal={goal} />
           <Path key={goal.id} goal={goal} />
         </div>
       </div>
-      <SidePanel goal={goal} />
       <NewGoalDialog
         open={newOpen}
         initial={draft ?? ""}
@@ -85,8 +82,10 @@ function GoalHeader({ goal, list, onNew }: { goal: Goal; list: Goal[]; onNew: ()
   const set = useStore((s) => s.set);
   const setView = useStore((s) => s.setView);
   const [open, setOpen] = useState(false);
+  const [tailor, setTailor] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [, force] = useState(0);
+  const next = nextConcept(goal,model);
   const prog = goalProgress(goal, model);
   const mapping = isMapping(goal.id);
   const remaining = goal.remaining?.length ?? 0;
@@ -102,7 +101,7 @@ function GoalHeader({ goal, list, onNew }: { goal: Goal; list: Goal[]; onNew: ()
   }, [open]);
 
   return (
-    <div className="sticky top-0 z-20 -mx-5 mb-4 bg-gradient-to-b from-black via-black/95 to-black/0 px-5 pb-6 pt-1">
+    <div className="relative -mx-5 mb-3 px-5 pb-2 pt-1">
       <div ref={ref} className="relative">
         <button
           onClick={() => setOpen(!open)}
@@ -128,11 +127,11 @@ function GoalHeader({ goal, list, onNew }: { goal: Goal; list: Goal[]; onNew: ()
             <option value="" disabled>Jump to unit</option>
             {unitsFor(goal, model).map((u) => <option key={u.index} value={u.index}>{u.index + 1}. {u.title} ({u.mastered}/{u.conceptIds.length})</option>)}
           </select>
-          <Button size="sm" onClick={() => { set({ goalId: goal.id }); setView("notes"); }}>Notes</Button>
-          <Button size="sm" variant="accent" onClick={() => { set({ goalId: goal.id }); setView("review"); }}>Practice tests</Button>
+          {next ? <Button variant="accent" onClick={()=>useLesson.getState().startLesson(next.id, goal.id)} title={next.name}>Continue</Button> :
+            <Button variant="accent" onClick={()=>setView("review")}>Practice test</Button>}
         </div>
         {open && (
-          <div className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-3xl border border-line bg-card-2 shadow-2xl animate-rise">
+          <div className="relative mt-2 overflow-hidden rounded-3xl border border-line bg-card-2 shadow-2xl animate-rise">
             <div className="max-h-[50vh] overflow-y-auto p-2">
               {list.map((g) => {
                 const p = goalProgress(g, model);
@@ -196,6 +195,10 @@ function GoalHeader({ goal, list, onNew }: { goal: Goal; list: Goal[]; onNew: ()
           </div>
         )}
       </div>
+      <button type="button" className="mt-2 block max-w-full truncate text-sm font-semibold text-accent-2 hover:underline" onClick={()=>setTailor(true)}>
+        {goal.startingPoint ? "Edit my starting point" : "What do you already know?"}
+      </button>
+      {tailor && <StartingPointDialog key={goal.id} goal={goal} next={next} close={()=>setTailor(false)}/>}
       {(mapping || remaining > 0) && (
         <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3 text-sm">
           {mapping ? <Loader2 size={16} className="animate-spin text-accent-2" /> : <Sparkles size={16} className="text-accent-2" />}
@@ -257,6 +260,7 @@ function Path({ goal }: { goal: Goal }) {
 
   // Bring the current lesson into view when the path opens.
   useEffect(() => {
+    if (currentUnit <= 0) return;
     const t = setTimeout(() => document.getElementById("path-current")?.scrollIntoView({ block: "center", behavior: "smooth" }), 250);
     return () => clearTimeout(t);
   }, [goal.id]);
@@ -282,7 +286,7 @@ function Path({ goal }: { goal: Goal }) {
         const open = expanded.has(u.index);
         const done = u.mastered === u.conceptIds.length;
         return (
-          <section key={u.index} id={"unit-" + u.index} className="scroll-mt-48" aria-label={`Unit ${u.index + 1}: ${u.title}`}>
+          <section key={u.index} id={"unit-" + u.index} className="scroll-mt-4" aria-label={`Unit ${u.index + 1}: ${u.title}`}>
             <UnitBanner
               unit={u}
               color={color}
@@ -305,7 +309,8 @@ function Path({ goal }: { goal: Goal }) {
                   const state = nodeState(c, current);
                   const offset = OFFSETS[(i + u.index * 3) % OFFSETS.length];
                   return (
-                    <div key={id} className="relative" style={{ transform: `translateX(${offset}px)`, zIndex: selected === id ? 20 : undefined }}>
+                    <div key={id} className="relative flex w-full flex-col items-center">
+                      <div className="path-offset" style={{ transform: selected === id ? undefined : "translateX(" + offset + "px)" }}>
                       <PathNode
                         concept={c}
                         state={state}
@@ -313,6 +318,7 @@ function Path({ goal }: { goal: Goal }) {
                         selected={selected === id}
                         onClick={() => setSelected(selected === id ? null : id)}
                       />
+                      </div>
                       {selected === id && <NodePopover concept={c} goal={goal} state={state} color={color} onClose={() => setSelected(null)} />}
                     </div>
                   );
@@ -370,7 +376,7 @@ function PathNode({ concept, state, color, selected, onClick }: { concept: Conce
         </div>
       )}
       {state === "current" && (
-        <div className="pointer-events-none absolute -left-24 top-1 hidden sm:block">
+        <div className="pointer-events-none absolute -left-24 top-1 hidden @min-[580px]:block">
           <Bot companion={companion} size={58} />
         </div>
       )}
@@ -426,7 +432,7 @@ function NodePopover({ concept, goal, state, color, onClose }: { concept: Concep
   const weak = prereqs.filter((p) => p.status !== "mastered");
   const pct = Math.round(concept.mastery * 100);
   return (
-    <div ref={ref} className="absolute left-1/2 top-full z-30 mt-3 w-[min(340px,86vw)] -translate-x-1/2 animate-pop">
+    <div ref={ref} className="relative mt-3 w-full max-w-[340px] animate-pop">
       <div className="relative rounded-3xl border-2 p-5 shadow-2xl" style={{ background: color, borderColor: "rgba(0,0,0,0.25)" }}>
         <span className="absolute -top-[9px] left-1/2 h-4 w-4 -translate-x-1/2 rotate-45" style={{ background: color }} />
         <div className="relative text-black">
@@ -465,114 +471,5 @@ function NodePopover({ concept, goal, state, color, onClose }: { concept: Concep
         </div>
       </div>
     </div>
-  );
-}
-
-/** On narrow windows the side panel is hidden; this keeps Continue and reviews one tap away. */
-function CompactBar({ goal }: { goal: Goal }) {
-  const data = useStore((s) => s.data);
-  const startReview = useLesson((s) => s.startReview);
-  const startLesson = useLesson((s) => s.startLesson);
-  const due = dueConcepts(data.model);
-  const next = nextConcept(goal, data.model);
-  const xp = todayXp(data.settings);
-  const goalXp = data.settings.settings.dailyGoalXp || 30;
-  return (
-    <div className="-mt-2 mb-6 flex flex-wrap items-center gap-2 xl:hidden">
-      <Pill tone={xp >= goalXp ? "gold" : "accent"}>
-        <Zap size={12} fill="currentColor" /> {xp}/{goalXp} XP today
-      </Pill>
-      {due.length > 0 && (
-        <button onClick={() => startReview(due)} className="inline-flex items-center gap-1 rounded-full border border-blue/40 bg-blue/10 px-2.5 py-0.5 text-xs font-semibold text-blue hover:bg-blue/20">
-          <RotateCcw size={12} /> Review {Math.min(due.length, 12)}
-        </button>
-      )}
-      <div className="flex-1" />
-      {next && (
-        <Button variant="good" size="sm" onClick={() => startLesson(next.id, goal.id)}>
-          Continue
-        </Button>
-      )}
-    </div>
-  );
-}
-
-function SidePanel({ goal }: { goal: Goal }) {
-  const data = useStore((s) => s.data);
-  const setView = useStore((s) => s.setView);
-  const startReview = useLesson((s) => s.startReview);
-  const startLesson = useLesson((s) => s.startLesson);
-  const companion = data.settings.settings.companion;
-  const xp = todayXp(data.settings);
-  const goalXp = data.settings.settings.dailyGoalXp || 30;
-  const streak = liveStreak(data.settings);
-  const due = dueConcepts(data.model);
-  const next = nextConcept(goal, data.model);
-  const startPlacement = useLesson((s) => s.startPlacement);
-  const setStore = useStore((s) => s.set);
-  const advice = coachAdvice(data.model, goal);
-  const greeting = xp >= goalXp && advice.action === "lesson" ? `Daily goal done${streak > 1 ? `, ${streak} days strong` : ""}. ${advice.text}` : advice.text;
-  const act = () => {
-    if (advice.action === "review") startReview(due);
-    else if (advice.action === "placement") startPlacement(goal.id);
-    else if (advice.action === "switch" && advice.goalId) {
-      setStore({ goalId: advice.goalId });
-      const other = data.model.goals[advice.goalId];
-      const n = other && nextConcept(other, data.model);
-      if (n) startLesson(n.id, advice.goalId);
-    } else if (advice.conceptId) startLesson(advice.conceptId, goal.id, advice.action === "fix" ? "practice" : "lesson");
-  };
-  const actLabel = { review: "Review now", placement: "Find my level", switch: "Switch topic", fix: "Refresh it", lesson: "Continue" }[advice.action ?? "lesson"];
-  const askWhere = () => {
-    const id = newSession({ title: "Where to start" });
-    setStore({ chatId: id });
-    setView("chat");
-    void sendChat(id, "Where should I start today, and should I switch topics? Look at all my goals and what I've learned.");
-  };
-
-  return (
-    <aside className="hidden w-[340px] shrink-0 flex-col gap-4 overflow-y-auto border-l border-line-soft px-5 py-6 xl:flex">
-      <div className="flex items-start gap-3">
-        <Bot companion={companion} size={56} mood={xp >= goalXp ? "happy" : "idle"} />
-        <SpeechBubble className="flex-1">
-          <span className="font-semibold">{companion.name}:</span> {greeting}
-        </SpeechBubble>
-      </div>
-      {advice.action && (
-        <Button variant="good" size="xl" block onClick={act}>
-          {actLabel}
-        </Button>
-      )}
-      <button onClick={askWhere} className="-mt-1 inline-flex items-center justify-center gap-1.5 text-sm font-semibold text-dim hover:text-ink">
-        <MessageSquare size={14} /> Ask {companion.name} where to start
-      </button>
-      <Card className="p-5">
-        <div className="mb-3 flex items-center justify-between">
-          <div className="font-bold">Daily goal</div>
-          <Pill tone={xp >= goalXp ? "gold" : "accent"}>
-            <Zap size={12} fill="currentColor" /> {xp}/{goalXp} XP
-          </Pill>
-        </div>
-        <ProgressBar value={xp / goalXp} tone={xp >= goalXp ? "gold" : "accent"} />
-        <div className="mt-3 flex items-center gap-2 text-sm text-dim">
-          <Flame size={16} className={streak && xp > 0 ? "text-flame" : "text-mute"} fill={streak && xp > 0 ? "currentColor" : "none"} />
-          {!streak ? "Start a streak today" : xp > 0 ? `${streak} day streak` : `${streak} day streak. Learn today to keep it.`}
-        </div>
-      </Card>
-      <Card className="p-5">
-        <div className="mb-1 flex items-center gap-2 font-bold">
-          <RotateCcw size={16} className="text-blue" /> Review
-        </div>
-        <div className="text-sm text-dim">{due.length ? `${plural(due.length, "concept")} ready for a quick refresh. Reviewing at the right time is how memories stick.` : "Nothing due. Teach Me schedules reviews right before you'd forget."}</div>
-        {due.length > 0 && (
-          <Button block className="mt-4" variant="soft" onClick={() => startReview(due)}>
-            Review {Math.min(due.length, 12)} now
-          </Button>
-        )}
-      </Card>
-      <button onClick={() => setView("progress")} className="text-left text-sm text-mute hover:text-ink">
-        See your progress →
-      </button>
-    </aside>
   );
 }

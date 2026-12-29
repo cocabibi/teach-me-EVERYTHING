@@ -1,4 +1,4 @@
-// Events other AI assistants logged through Teach Me's MCP server
+// Legacy events other AI assistants logged through the 2.3 MCP server
 // (resources/mcp/axiom-mcp.mjs) arrive in ~/.axiom/inbox.jsonl.
 import { useEffect } from "react";
 import { getJson } from "./api";
@@ -20,6 +20,7 @@ export async function processInbox() {
   } catch {
     return;
   }
+  if (useStore.getState().data.settings.settings.autoLog === false) return;
   const done = new Set(useStore.getState().data.settings.processedInbox ?? []);
   const fresh = events.filter((e) => e?.id && !done.has(e.id));
   if (!fresh.length) return;

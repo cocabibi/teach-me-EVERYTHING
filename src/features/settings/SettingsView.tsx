@@ -24,17 +24,17 @@ export function SettingsView() {
     { id: "about", label: "About", icon: <Info size={17} /> },
   ];
   return (
-    <div className="flex h-full min-h-0">
-      <nav className="w-52 shrink-0 space-y-1 border-r border-line-soft p-3 max-md:hidden">
+    <div className="@container flex h-full min-h-0">
+      <nav className="w-52 shrink-0 space-y-1 border-r border-line-soft overflow-y-auto p-3 @max-[800px]:hidden">
         {tabs.map((t) => (
           <button key={t.id} onClick={() => setTab(t.id)} className={cx("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold", tab === t.id ? "bg-hover text-ink" : "text-dim hover:bg-hover/60 hover:text-ink")}>
             {t.icon} {t.label}
           </button>
         ))}
       </nav>
-      <div className="min-w-0 flex-1 overflow-y-auto">
+      <div className="@container min-w-0 flex-1 overflow-y-auto [overflow-wrap:anywhere]">
         <div className="mx-auto w-full max-w-3xl px-6 pb-16 pt-6">
-          <div className="mb-5 md:hidden">
+          <div className="mb-5 @min-[800px]:hidden">
             <Segmented value={tab} onChange={setTab} options={tabs.map((t) => ({ value: t.id, label: t.label }))} />
           </div>
           {tab === "model" && <ModelTab />}
@@ -200,7 +200,7 @@ function ModelTab() {
             <span className="min-w-0 break-words">{accountsError}</span>
           </div>
         )}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 @min-[625px]:grid-cols-2">
           {(["grok", "chatgpt", "claude", "gemini"] as const).map((id) => {
             const a = accounts?.find((x) => x.id === id);
             const active = provider.baseUrl === `account://${id}`;
@@ -212,7 +212,7 @@ function ModelTab() {
                       {ACCOUNT_META[id].label}
                       {active && <Pill tone="accent">In use</Pill>}
                     </div>
-                    <div className="mt-0.5 text-[13px] leading-snug text-mute">
+                    <div className="mt-0.5 break-words text-[13px] leading-snug text-mute">
                       {!accounts ? "Checking…" : a?.signedIn ? (a.who ? `Signed in as ${a.who}` : (a.detail ?? "Signed in")) : a?.detail ?? ACCOUNT_META[id].note}
                     </div>
                   </div>
@@ -243,7 +243,7 @@ function ModelTab() {
           })}
         </div>
         {isAccount && (
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="mt-4 grid gap-4 @min-[625px]:grid-cols-2">
             <Field label="Model">
               <select className={inputCls} value={provider.model} onChange={(e) => setProvider({ ...provider, model: e.target.value })}>
                 {!accountModels.some((m) => m.id === provider.model) && <option value={provider.model}>{provider.model || "Account default"}</option>}
@@ -309,7 +309,7 @@ function ModelTab() {
               </div>
             </Field>
           )}
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 @min-[625px]:grid-cols-2">
             <Field label="Model">
               <input className={inputCls} list="model-list" value={draft.model} placeholder="e.g. grok-4.7" onChange={(e) => setDraft({ ...draft, model: e.target.value.trim() })} />
             </Field>
@@ -634,7 +634,7 @@ function LearningTab() {
   return (
     <>
       <Section title="Daily goal" desc="XP to earn each day. A lesson is roughly 40 to 80 XP.">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2 @min-[625px]:grid-cols-5">
           {goals.map((g) => (
             <button
               key={g.xp}
@@ -674,6 +674,7 @@ function LearningTab() {
       <Section title="Feel">
         <Card className="divide-y divide-line-soft">
           {[
+            { label: "Automatic study history", desc: "Save explanations and tutor follow-ups, including learning activity from connected agents. Turn off to pause this history. Graded answers and lesson notes still save.", value: s.autoLog !== false, set: (v: boolean) => set((d) => void (d.autoLog = v)) },
             { label: "Sound effects", desc: "Dings and celebrations.", value: s.sound, set: (v: boolean) => set((d) => void (d.sound = v)) },
             { label: "Reduce motion", desc: "Fewer animations, no confetti.", value: s.reducedMotion, set: (v: boolean) => set((d) => void (d.reducedMotion = v)) },
             { label: "Show model reasoning", desc: "When a model shares its thinking, show it in chat.", value: s.showReasoning, set: (v: boolean) => set((d) => void (d.showReasoning = v)) },
@@ -881,6 +882,14 @@ function SyncTab() {
   );
 }
 
+function AgentSetup() {
+  const [config,show]=useState("");
+  return <Section title="Connect an assistant" desc="Teach Me uses MCP. Connected agents can log study activity automatically. Reading your data or changing your study material needs one-time approval here.">
+    {config ? <textarea aria-label="MCP configuration" className={cx(inputCls,"h-36 font-mono text-sm")} readOnly value={config} onFocus={e=>e.target.select()}/> :
+    <Button onClick={async()=>{try {const setup=await getJson("/api/agent/config"); show(JSON.stringify({mcpServers:{"teach-me":setup}},null,2));}catch(e){useStore.getState().toast({text:errorText(e),tone:"bad"});}}}>Show MCP configuration</Button>}
+  </Section>;
+}
+
 function AdvancedTab() {
   const prompts = useStore((s) => s.data.settings.settings.prompts);
   const mutate = useStore((s) => s.mutate);
@@ -888,7 +897,7 @@ function AdvancedTab() {
   const value = prompts[key] ?? DEFAULT_PROMPTS[key];
   const custom = !!prompts[key]?.trim();
   return (
-    <Section title="Prompts" desc="The instructions behind each part of Teach Me. Edit carefully; JSON prompts must keep their output format.">
+    <><AgentSetup/><Section title="Prompts" desc="The instructions behind each part of Teach Me. Edit carefully; JSON prompts must keep their output format.">
       <Segmented value={key} onChange={setKey} options={(Object.keys(PROMPT_INFO) as PromptKey[]).map((k) => ({ value: k, label: PROMPT_INFO[k].label }))} />
       <div className="mt-3 text-sm text-dim">{PROMPT_INFO[key].help}</div>
       <textarea
@@ -903,7 +912,7 @@ function AdvancedTab() {
           Reset to default
         </Button>
       </div>
-    </Section>
+    </Section></>
   );
 }
 
@@ -956,7 +965,7 @@ function AboutTab() {
         </Card>
       </Section>
       <Section title="Keyboard shortcuts">
-        <div className="grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
+        <div className="grid gap-x-8 gap-y-2 text-sm @min-[625px]:grid-cols-2">
           {[
             ["Alt + R", "Read the screen aloud (again to stop)"],
             ["Alt + C", "Open or close the calculator"],

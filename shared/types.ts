@@ -39,6 +39,8 @@ export interface DemoFrame { title: string; text: string; svg: string }
 
 export interface Concept {
   diagram?: DemoFrame[];
+  taught?: { key: string; at: number; title?: string; body: string; keyIdea?: string }[];
+  followUps?: { at: number; question: string; reply: string }[];
   id: string;
   name: string;
   summary: string;
@@ -69,7 +71,16 @@ export interface GoalUnit {
   conceptIds: string[];
 }
 
+export interface StartingPoint {
+  experience?: "new" | "some" | "ok" | "strong";
+  language?: "middle" | "high" | "adult";
+  instruction?: "alone" | "class" | "tutor";
+  focus?: string;
+  revisit?: string;
+}
+
 export interface Goal {
+  startingPoint?: StartingPoint;
   id: string;
   title: string;
   createdAt: number;
@@ -270,6 +281,7 @@ export interface Settings {
   lessonLength: "short" | "standard" | "long";
   sound: boolean;
   reducedMotion: boolean;
+  autoLog?: boolean;
   onboarded: boolean;
   /** The guided tour after first setup has been shown. */
   toured?: boolean;

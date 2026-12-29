@@ -144,7 +144,7 @@ function createWindow() {
   const bounds = savedBounds(1400, 900);
   win = new BrowserWindow({
     ...bounds,
-    minWidth: 900,
+    minWidth: 720,
     minHeight: 600,
     show: false,
     title: "Teach Me",

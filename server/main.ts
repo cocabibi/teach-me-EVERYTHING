@@ -284,6 +284,15 @@ function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, pathna
   fs.createReadStream(target).pipe(res);
 }
 
+// Single-use foreground consent. Never persist pending actions or approval decisions.
+const agentToken = crypto.randomUUID();
+const listeners = new Set<http.ServerResponse>();
+function notifyAgentUI() {
+  const message = pending && !pending.claimed ? {...pending.body,id:pending.id,expires:pending.expires} : null;
+  for (const stream of listeners) stream.write("data: "+JSON.stringify(message)+"\n\n");
+}
+let pending: {id:string; expires:number; body:{action:string;args:unknown;client:string};claimed:boolean;finish:(value:unknown)=>void} | null = null;
+
 // ---------- router ----------
 
 async function handleApi(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
@@ -294,6 +303,50 @@ async function handleApi(req: http.IncomingMessage, res: http.ServerResponse, ur
 
   if (!allowed(req)) return send(res, 403, "Forbidden");
 
+  if (p === "/api/agent/request" && m === "POST") {
+    if (req.headers["x-teach-request"] !== agentToken) return send(res,403,{error:"Invalid app session."});
+    if (pending) return send(res,409,{error:"An approval is already waiting."});
+    const body = JSON.parse((await readBody(req, 256_000)).toString("utf8"));
+    if (pending || !body || typeof body.action !== "string" || !body.args || typeof body.client !== "string") return send(res,400,{error:"Invalid request."});
+    const id = crypto.randomUUID();
+    const expires = Date.now()+45000;
+    const finish = (result:unknown) => {
+      if (pending?.id !== id) return;
+      pending = null;
+      notifyAgentUI();
+      clearTimeout(timeout);
+      if (!res.destroyed) send(res,200,result);
+    };
+    const timeout = setTimeout(()=>finish({error:"Approval expired. No permission granted."}),45000);
+    pending = { id, expires, body:{action:body.action,args:body.args,client:body.client}, finish, claimed:false };
+    notifyAgentUI();
+    res.once("close",()=>finish({error:"Cancelled."}));
+    return;
+  }
+  if (p.startsWith("/api/agent/")) {
+    if (p === "/api/agent/events" && m === "GET" && req.headers["sec-fetch-site"] === "same-origin") {
+      res.writeHead(200,{"content-type":"text/event-stream","cache-control":"no-store"});
+      res.write(": ready\n\n");
+      listeners.add(res);
+      notifyAgentUI();
+      res.once("close",()=>listeners.delete(res));
+      return;
+    }
+    if (req.headers["sec-fetch-site"] !== "same-origin" || req.headers["x-axiom"] !== "1") return send(res,403,{error:"Use the app."});
+    if (p === "/api/agent/config" && m === "GET") return send(res,200,{command:"node",args:[path.join(resourcesDir(),"mcp","axiom-mcp.mjs")]});
+    if (m !== "POST") return send(res,405,{error:"Invalid action."});
+    const body = await readJsonBody<{id:string;data?:unknown;error?:string}>(req);
+    if (!pending || pending.id !== body.id || pending.expires<=Date.now()) return send(res,410,{error:"This request has expired."});
+    if (p === "/api/agent/claim" && !pending.claimed) {
+      pending.claimed=true;
+      return send(res,200,{ok:true});
+    }
+    if (p === "/api/agent/finish" && (pending.claimed || body.error)) {
+      pending.finish(body.error ? {error:body.error} : {data:body.data});
+      return send(res,200,{ok:true});
+    }
+    return send(res,409,{error:"Request already handled."});
+  }
   if (p === "/api/state" && m === "GET") {
     return send(res, 200, readState());
   }
@@ -498,6 +551,12 @@ export function start(opts: StartOptions = {}): Promise<{ port: number; server: 
     server.once("error", reject);
     server.listen(port, host, () => {
       const addr = server.address();
+      if (typeof addr === "object" && addr && host === "127.0.0.1") {
+        try {
+          ensureDir(dataDir());
+          fs.writeFileSync(path.join(dataDir(),"mcp-endpoint.json"),JSON.stringify({port:addr.port,token:agentToken}),{mode:0o600});
+        } catch { /* A read-only profile can still use the app. */ }
+      }
       resolve({ port: typeof addr === "object" && addr ? addr.port : port, server });
     });
   });

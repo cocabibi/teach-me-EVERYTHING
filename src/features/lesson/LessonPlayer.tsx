@@ -1,5 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { History, X, Flame, MessageCircleQuestion, RefreshCw, Sparkles, Zap, Flag, Volume2, VolumeX, Calculator, Settings as SettingsIcon } from "lucide-react";
+import { History, X, Flame, RefreshCw, Sparkles, Zap, Flag, Volume2, VolumeX, Calculator, Settings as SettingsIcon } from "lucide-react";
+import { InstructorBar } from "@/components/InstructorBar";
+import { rememberTeaching } from "@/lib/teachingHistory";
 import { useLesson } from "./state";
 import { ChoiceCard, ExplainCard, InputCard, OrderCard, TeachCard, type Answer } from "./Cards";
 import { Demo, ExploreButton, relatedDemo } from "../explore/Explore";
@@ -65,6 +67,7 @@ export function LessonPlayer() {
   const [combo, setCombo] = useState(0);
   const [xp, setXp] = useState(0);
   const [summary, setSummary] = useState<LessonSummary | null>(null);
+  const [initialQuestion, setInitialQuestion] = useState("");
   const [askOpen, setAskOpen] = useState(false);
   const discussion = useRef<import("./AskPanel").Msg[]>([]);
   // The calculator and settings stay reachable in the middle of a lesson.
@@ -84,6 +87,15 @@ export function LessonPlayer() {
   const test = run.kind === "test";
   const card = lc?.verification ? undefined : lc?.card;
   const concept = lc ? concepts[lc.conceptId] : undefined;
+  useEffect(() => {
+    if (test || run.kind === "placement") return;
+    patch(r => {
+      if (!card || summary) { r.currentStep = undefined; return; }
+      const options = "options" in card ? (lc.order ?? card.options.map((_,i)=>i)).map(i=>card.options[i]) : undefined;
+      r.currentStep = {conceptId:lc.conceptId, type:card.type, text:isQuestion(card)?card.prompt:card.body, options};
+    });
+    if (card?.type === "teach") rememberTeaching(lc.conceptId, lc.key, card);
+  }, [lc?.key, card, summary]);
   const question = card && isQuestion(card);
   const waiting = (!lc && run.streaming) || lc?.verification === "pending";
   // If the stream broke partway, finish with what was answered instead of showing an error.
@@ -235,7 +247,7 @@ export function LessonPlayer() {
         return;
       }
       // Typing into the calculator never answers the card.
-      if (t.closest?.("[data-calc]")) return;
+      if (t.closest?.("[data-calc],[data-instructor]")) return;
       const typing = t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && (t as HTMLInputElement).type !== "range");
       if (e.key === "Escape") {
         if (askOpen) setAskOpen(false);
@@ -353,7 +365,10 @@ export function LessonPlayer() {
         </div>
         <div className="no-drag flex shrink-0 items-center gap-1">
           <button
-            onClick={() => setUi({ calcOpen: !calcOpen })}
+            onClick={() => {
+              if (askOpen && window.innerWidth < 1260) { setAskOpen(false); setUi({calcOpen:true}); }
+              else setUi({calcOpen:!calcOpen});
+            }}
             className={cx("rounded-xl p-2 transition-colors", calcOpen ? "bg-accent/15 text-accent-2" : "text-mute hover:bg-hover hover:text-ink")}
             aria-label={calcOpen ? "Close calculator" : "Open calculator"}
             aria-pressed={calcOpen}
@@ -373,8 +388,8 @@ export function LessonPlayer() {
             <CalculatorPanel />
           </Suspense>
         )}
-        <div ref={scrollRef} className="min-w-0 flex-1 overflow-y-auto">
-          <div className="flex min-h-full items-center justify-center px-4 pb-8 pt-2 sm:px-8">
+        <div ref={scrollRef} className="@container min-w-0 flex-1 overflow-y-auto">
+          <div className="flex min-h-full items-center justify-center px-4 pb-8 pt-2 @min-[600px]:px-8">
             {run.error && !lc && index === 0 ? (
               <div className="flex max-w-md flex-col items-center text-center animate-rise">
                 <Bot companion={companion} mood="sad" size={120} />
@@ -404,29 +419,29 @@ export function LessonPlayer() {
                 <Button variant="primary" onClick={next}>Skip question</Button>
               </div>
             ) : lc && card ? (
-              <div key={lc.key} className="flex w-full max-w-[1060px] flex-col items-center gap-5 md:flex-row md:items-center md:gap-10">
+              <div key={lc.key} className="flex w-full max-w-[1060px] flex-col items-center gap-5 @min-[790px]:flex-row @min-[790px]:items-center @min-[790px]:gap-10">
                 {/* The companion, beside the card on wide screens and above it on narrow ones. */}
-                <div className="flex w-full shrink-0 items-center gap-3 md:w-[210px] md:flex-col md:gap-4">
-                  <div className="hidden md:block">
+                <div className="flex w-full shrink-0 items-center gap-3 @min-[790px]:w-[210px] @min-[790px]:flex-col @min-[790px]:gap-4">
+                  <div className="hidden @min-[790px]:block">
                     <Bot companion={companion} mood={botMood} size={150} />
                   </div>
-                  <div className="shrink-0 pl-3 md:hidden">
+                  <div className="shrink-0 pl-3 @min-[790px]:hidden">
                     <Bot companion={companion} mood={botMood} size={68} />
                   </div>
                   {botLine && (
-                    <SpeechBubble side="left" className="md:hidden">
+                    <SpeechBubble side="left" className="@min-[790px]:hidden">
                       {botLine}
                     </SpeechBubble>
                   )}
                   {botLine && (
-                    <SpeechBubble side="top" className="hidden text-center md:block">
+                    <SpeechBubble side="top" className="hidden text-center @min-[790px]:block">
                       {botLine}
                     </SpeechBubble>
                   )}
                 </div>
 
                 <div className="w-full min-w-0 max-w-[720px] flex-1">
-                  <div className="rounded-[28px] border border-line bg-card px-5 py-6 sm:px-8 sm:py-7" data-read>
+                  <div className="rounded-[28px] border border-line bg-card px-5 py-6 @min-[600px]:px-8 @min-[600px]:py-7" data-read>
                     <div className="mb-3 flex items-center gap-2">
                       {lc.retry && (
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-flame/40 bg-flame/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-flame">
@@ -446,7 +461,7 @@ export function LessonPlayer() {
                         title={speaking ? "Stop reading" : "Read aloud (Alt+R)"}
                       >
                         {speaking ? <VolumeX size={16} /> : <Volume2 size={16} />}
-                        <span className="max-sm:hidden">{speaking ? "Stop" : "Read aloud"}</span>
+                        <span className="@max-[600px]:hidden">{speaking ? "Stop" : "Read aloud"}</span>
                       </button>
                       <button onClick={reportCard} className="rounded-lg p-1.5 text-mute hover:bg-hover hover:text-ink" aria-label="Report a problem with this card" title="Report a problem with this card">
                         <Flag size={15} />
@@ -502,9 +517,6 @@ export function LessonPlayer() {
                               <Sparkles size={15} /> Explain differently
                             </button>
                           )}
-                          <button onClick={() => setAskOpen(true)} className="inline-flex items-center gap-1.5 text-dim hover:text-ink">
-                            <MessageCircleQuestion size={15} /> Ask {companion.name}
-                          </button>
                         </div>
                       </div>
                     )}
@@ -531,9 +543,6 @@ export function LessonPlayer() {
                         phase === "answering" &&
                         (question || card.type === "teach" || card.type === "recap") && (
                           <>
-                            <button onClick={() => setAskOpen(true)} className="inline-flex items-center gap-1.5 text-sm font-semibold text-dim hover:text-ink">
-                              <MessageCircleQuestion size={16} /> Ask {companion.name}
-                            </button>
                             {concept && !question && <ExploreButton concept={concept} source={card.body}/>}
                             {question && card.type !== "predict" && (
                               <button onClick={() => void dontKnow()} className="inline-flex items-center gap-1.5 text-sm font-semibold text-mute hover:text-ink">
@@ -547,7 +556,7 @@ export function LessonPlayer() {
                       <Button
                         data-primary
                         size="lg"
-                        className="w-full sm:w-auto sm:min-w-[170px]"
+                        className="w-full @min-[600px]:w-auto @min-[600px]:min-w-[170px]"
                         variant={primaryVariant}
                         disabled={phase === "grading" || (phase === "answering" && question && !canCheck)}
                         onClick={() => void check()}
@@ -556,7 +565,7 @@ export function LessonPlayer() {
                       </Button>
                     </div>
                   </div>
-                  <div className="mt-3 hidden text-center text-xs text-mute md:block">
+                  <div className="mt-3 hidden text-center text-xs text-mute @min-[790px]:block">
                     {question && phase === "answering" ? (card.type === "choice" || card.type === "predict" ? "Press 1 to 4 to choose, Enter to check" : card.type === "explain" ? "Ctrl+Enter to check" : "Enter to check") : "Enter to continue"}
                   </div>
                 </div>
@@ -564,9 +573,10 @@ export function LessonPlayer() {
             ) : null}
           </div>
         </div>
-        {askOpen && lc && <AskPanel key={lc.key} lc={lc} concept={concept} discussion={discussion} draft={answer} feedback={again?.text} onClose={() => setAskOpen(false)} />}
+        {askOpen && lc && <AskPanel initialQuestion={initialQuestion} key={lc.key} lc={lc} concept={concept} discussion={discussion} draft={answer} feedback={again?.text} onClose={() => setAskOpen(false)} />}
       </div>
 
+      {card && !askOpen && !test && <InstructorBar onAsk={(q) => {setInitialQuestion(q);setAskOpen(true);}}/>}
       <Modal open={history} onClose={() => showHistory(false)} title="Earlier steps" wide>
         <p className="mb-3 text-sm text-dim">Your current answer stays in place.</p>
         {run.cards.slice(0,index).map((past,i) => {

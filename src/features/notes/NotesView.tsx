@@ -249,6 +249,15 @@ function Note({ c, color, cover, goal }: { c: Concept; color: string; cover: boo
           {!note?.body && <span className="mb-1 text-[11px] font-bold uppercase tracking-wider opacity-70">Topic outline</span>}
           <Markdown text={note?.body || c.summary} className="text-[15px] leading-relaxed" />
           {note?.personal && <Markdown className="mt-4 border-l-2 border-black/40 pl-3 text-sm italic" text={note.personal} />}
+          {!!c.taught?.length && (
+            <details className="mt-3 rounded-lg bg-white/40 p-3 text-sm">
+              <summary className="cursor-pointer font-bold">Past explanations</summary>
+              {c.taught.slice().reverse().map(t => <div key={t.key} className="mt-3">
+                <strong>{t.title || new Date(t.at).toLocaleDateString()}</strong>
+                <Markdown text={t.body} />
+              </div>)}
+            </details>
+          )}
           {c.gap && (
             <details className="mt-4 rounded-lg bg-white/40 p-3 text-sm">
               <summary className="cursor-pointer font-bold">Missed question · {c.gap.streak}/2 fixed</summary>

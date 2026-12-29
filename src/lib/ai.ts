@@ -35,7 +35,7 @@ export function learnerContext(opts: { remember?: boolean } = {}): string {
     const lines = top.map((i) => `${i.label} works for them (${Math.round(i.rate * 100)}% success over ${Math.round(i.n)} lessons).`);
     parts.push(`MEASURED: ${lines.join(" ")}`);
   }
-  const mem = memoryPrompt(data.model.learner, !!opts.remember);
+  const mem = memoryPrompt(data.model.learner, !!opts.remember && s.autoLog !== false);
   if (mem) parts.push(mem);
   return parts.join("\n\n");
 }

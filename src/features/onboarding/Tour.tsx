@@ -11,9 +11,9 @@ interface Stop {
 
 const STOPS: Stop[] = [
   { target: "learn", view: "learn", text: () => "This is your path. Each lesson takes a few minutes, and every one is open. Start with the glowing one." },
-  { target: "review", text: () => "Review brings ideas back right before you'd forget them. A couple of minutes a day keeps them for good." },
+  { target: "review", text: () => "Take a practice test, revisit missed skills or check what you remember." },
   { target: "chat", text: () => "Ask me anything here. Attach homework, or tap Talk to speak with me out loud." },
-  { target: "bot", text: () => "Dress me up, give me a voice, and choose how I talk. It's all on the My bot page." },
+  { target: "more", text: () => "Find your progress, knowledge map and My bot here." },
   { target: "streak", text: () => "Hit your daily goal to grow your streak. Miss a day and it starts over, so keep it going." },
   { target: "settings", text: () => "Switch AI accounts, sync to your other computers, and make text bigger in Settings." },
 ];

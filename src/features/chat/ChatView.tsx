@@ -32,8 +32,8 @@ export function ChatView() {
   const active = chatId && sessions[chatId] ? sessions[chatId] : null;
 
   return (
-    <div className="flex h-full min-h-0">
-      <aside className="hidden w-72 shrink-0 flex-col border-r border-line-soft md:flex">
+    <div className="@container flex h-full min-h-0">
+      <aside className="hidden w-72 shrink-0 flex-col border-r border-line-soft @min-[790px]:flex">
         <div className="space-y-2 p-3">
           <Button variant="primary" block onClick={() => set({ chatId: null })}>
             <Plus size={16} /> New chat
@@ -55,7 +55,12 @@ export function ChatView() {
           {!list.length && <div className="px-3 py-6 text-center text-sm text-mute">{query ? "No chats match." : "No chats yet."}</div>}
         </div>
       </aside>
-      <div className="flex min-w-0 flex-1 flex-col">{active ? <Conversation key={active.id} session={active} /> : <NewChat />}</div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <select aria-label="Chat history" className="mx-4 mt-3 h-10 shrink-0 truncate rounded-xl border border-line bg-card px-3 @min-[790px]:hidden" value={active?.id??""} onChange={e=>set({chatId:e.target.value||null})}>
+          <option value="">New chat</option>
+          {list.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}
+        </select>
+        {active ? <Conversation key={active.id} session={active} /> : <NewChat />}</div>
     </div>
   );
 }

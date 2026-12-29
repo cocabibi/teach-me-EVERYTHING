@@ -2,6 +2,10 @@
 
 ## 2.4.0
 
+- Set an optional starting point for each goal. The instructor uses your background, earlier explanations and recent mistakes when helping you.
+- Try short Quick mix rounds. Navigation and study panels adjust to changes in the available space.
+- Connect an MCP client to the open app for one-time approved actions, study snapshots and illustrated walkthroughs. Automatic study logging can be paused.
+
 - Lessons now have room for complete worked examples. Reopen earlier steps or ask the side tutor about your draft and previous attempts.
 - Explore counting, parabolas and an animal cell freely. You can also generate illustrated walkthroughs for your own topics.
 - Notes collects lesson takeaways by goal and unit. Pin a card, add a reminder, cover it for recall or revisit a missed question.

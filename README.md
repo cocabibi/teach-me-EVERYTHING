@@ -12,11 +12,24 @@ Teach Me is free. If it helps you learn, you can [buy me a coffee](https://buyme
 
 ## Studying in 2.4
 
+On **Learn**, choose **What do you already know?** to set a starting point for that goal. Choose your experience, preferred explanation level and learning setting. Describe where you get stuck, or pick a prerequisite to revisit when available. You can change this later under **Edit my starting point**. The tutor uses recent work and these preferences. A self-rating never awards mastery.
+
+Ask about the current step in the instructor bar. **Explore → Quick mix** offers short rounds with recall, puzzles and demonstrations. Scroll, swipe or use the arrows. Choose a calmer pace from the card count menu.
+
 **Explore** lets you try interactive demonstrations without starting a lesson. Choose a topic to draw an illustrated walkthrough. **Notes** groups takeaways and mistakes by unit. Older topics start with an outline. Use **Write missing notes** to fill them in.
 
 Under **Review**, take a mixed test, choose a unit, or focus on missed skills. Submit to see worked solutions. The score is for that set of questions. Review later to check retention. Generated tests are practice material. They do not certify exam readiness.
 
 Test generation, fresh follow-ups, answer checks and custom diagrams use your selected model and may incur provider charges. Independent checks can still miss mistakes. The three built-in demonstrations run locally.
+
+## Connecting an assistant
+
+With Teach Me open, go to **Settings → Advanced → Show MCP configuration**. Copy the entry into your MCP client on the same computer. The client needs Node.js 22 or newer on its path. Restart the client after changing its configuration. If you move or reinstall Teach Me, refresh the path.
+
+- Ask for a goal overview with `get_study_snapshot` or one skill with `get_lesson_context`. The skill view includes prerequisites and teaching guidance. `get_current_step` hides answer keys and is unavailable in tests and placement checks.
+- Ask an assistant to prepare a two to six step SVG walkthrough with `save_diagram`, save a study note or start practice. Review each requested action in Teach Me. A single approval expires after use. Unanswered requests expire after 45 seconds.
+- Connected clients can automatically log teaching through `log_study_session`. Send up to 12 observations and reuse the session ID on retry. Include scores only for assessed work. Other tools require a specific request and one-time approval.
+- Turn off **Settings → Learning → Automatic study history** to pause agent logs, new tutor memories and saved explanations. This keeps existing history, grades, normal chats and lesson notes.
 
 ## Highlights
 

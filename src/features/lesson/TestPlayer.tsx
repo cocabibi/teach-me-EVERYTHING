@@ -89,8 +89,8 @@ export function TestPlayer({ run }: { run: LessonRun }) {
         </IconButton>
       </div>
       <div className="flex min-h-0 flex-1">
-        {calc && <CalculatorPanel />}
-        <div className="min-w-0 flex-1 overflow-y-auto glow-top" ref={scroll}>
+        {calc && <CalculatorPanel onClose={()=>setCalc(false)} />}
+        <div className="@container min-w-0 flex-1 overflow-y-auto glow-top" ref={scroll}>
           <div className="mx-auto max-w-[760px] px-4 py-8 sm:py-14">
             <div className="mb-6 flex flex-wrap gap-2" inert={busy}>
               {run.cards.map((c, i) => (

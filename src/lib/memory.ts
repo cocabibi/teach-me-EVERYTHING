@@ -40,6 +40,7 @@ export function forget(id: string) {
 
 /** Pull <remember>…</remember> notes out of a model reply and save them. */
 export function absorbMemories(reply: string, source: Memory["source"]): string {
+  if (useStore.getState().data.settings.settings.autoLog === false) return reply;
   const found = [...reply.matchAll(/<remember>([\s\S]*?)<\/remember>/gi)].map((m) => m[1]);
   for (const f of found.slice(0, 2)) remember(f, source);
   return reply;

@@ -7,6 +7,7 @@ import { cx } from "@/lib/util";
 import { Button, Modal, Segmented, inputCls } from "@/components/ui";
 import { Markdown, sanitizeSvg } from "@/components/Markdown";
 import { Plot } from "@/components/Plot";
+import { MixView } from "../mix/MixView";
 import { Cell } from "./Cell";
 
 function Counting() {
@@ -143,7 +144,7 @@ export function Demo({ id }: { id: string }) {
   return null;
 }
 
-function Frames({ frames }: { frames: DemoFrame[] }) {
+export function Frames({ frames }: { frames: DemoFrame[] }) {
   const [i, setI] = useState(0);
   const frame = frames[i] ?? frames[0];
   const svg = sanitizeSvg(frame.svg);
@@ -256,6 +257,15 @@ export function ExploreButton({ concept, source }: { concept: Concept; source?: 
 }
 
 export function ExploreView() {
+  const [mode,setMode]=useState("mix");
+  return <div className="flex h-full flex-col">
+    <div className="flex justify-center pt-3">
+      <Segmented value={mode} options={[{value:"mix",label:"Quick mix"},{value:"demos",label:"Demonstrations"}]} onChange={setMode}/>
+    </div>
+    <div className="min-h-0 flex-1">{mode==="mix"?<MixView/>:<Demonstrations/>}</div>
+  </div>
+}
+function Demonstrations() {
   const concepts = useStore((s) => s.data.model.concepts);
   const [active, set] = useState("count");
   const [q, search] = useState("");

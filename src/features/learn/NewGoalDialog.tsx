@@ -71,6 +71,10 @@ export function NewGoalDialog({ open, onClose, initial = "", onCreated }: { open
         .map((f) => `[${f.name}]\n${f.text}`)
         .join("\n\n");
       const id = await createGoal(text, context, ac.current.signal, setProgress);
+      const experience = level;
+      if (experience === "new" || experience === "some" || experience === "ok" || experience === "strong") {
+        useStore.getState().mutate(["model"], d => { d.model.goals[id].startingPoint = { experience }; });
+      }
       set({ goalId: id });
       onCreated?.(id);
       setView("learn");

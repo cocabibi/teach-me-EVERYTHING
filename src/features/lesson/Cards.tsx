@@ -50,7 +50,7 @@ export function ChoiceCard({ lc, answer, setAnswer, checked }: CardUIProps) {
     <div className="animate-rise">
       {c.type === "predict" && <div className="mb-2 text-xs font-extrabold uppercase tracking-[0.16em] text-accent-2">Make a prediction</div>}
       <Markdown text={c.prompt} className="text-xl font-bold leading-snug" />
-      <div className={cx("mt-6 grid gap-3", c.options.length > 2 && c.options.every((o) => o.length < 40) ? "sm:grid-cols-2" : "grid-cols-1")} role="radiogroup">
+      <div className={cx("mt-6 grid gap-3", c.options.length > 2 && c.options.every((o) => o.length < 40) ? "@min-[600px]:grid-cols-2" : "grid-cols-1")} role="radiogroup">
         {order.map((oi, pos) => {
           const selected = answer === oi;
           const isRight = oi === c.answer;

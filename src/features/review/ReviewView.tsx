@@ -91,7 +91,7 @@ export function ReviewView() {
             <h2 className="mb-3 flex items-center gap-2 text-lg font-bold">
               <Sparkles size={18} className="text-flame" /> Needs a refresh
             </h2>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 @min-[620px]:grid-cols-2">
               {shaky.map((c) => (
                 <Card key={c.id} className="flex items-center gap-3 p-4" onClick={() => startLesson(c.id, c.goalIds[0], "practice")}>
                   <div className="min-w-0 flex-1">
