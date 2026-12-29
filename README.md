@@ -6,7 +6,7 @@ I have always been interested in learning new things, but never had the willpowe
 So i created this!
 It is a fun way to learn anything, just connect your agentic tool, and now you are stimulated enough to truly have fun learning!
 
-# I dont have expertise in coding, so it is an AI assisted, but secure software that has no outside connection, making it a truly secure software. SUGGESTIONS ARE ALWAYS OPEN! :)
+# I dont have expertise in coding, but i have years of agentic use on my hands, so it is an AI assisted, but secure software that has no outside connection, making it a truly secure software. SUGGESTIONS ARE ALWAYS OPEN! :)
 
 
 An adaptive learning partner for Windows, macOS and Linux. Tell it a goal, and it builds a path of bite-sized lessons, teaches one idea at a time in the voice of a bot you design, and schedules reviews right before you'd forget.
