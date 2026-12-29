@@ -1,4 +1,15 @@
-# Teach Me
+# Teach Me EVERYTHING
+
+# A Little Bit About This Project
+
+I have always been interested in learning new things, but never had the willpower to truly carry out those interests into now due to technology changing how people think and view the world.
+So i created this!
+It is a fun way to learn anything, just connect your agentic tool, and now you are stimulated enough to truly have fun learning!
+
+# I dont have expertise in coding, so it is an AI assisted, but secure software that has no outside connection, making it a truly secure software.
+
+SUGGESTIONS ARE ALWAYS OPEN! :)
+
 
 An adaptive learning partner for Windows, macOS and Linux. Tell it a goal, and it builds a path of bite-sized lessons, teaches one idea at a time in the voice of a bot you design, and schedules reviews right before you'd forget.
 
