@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import confetti from "canvas-confetti";
 import { Flame, Target, Timer, Zap } from "lucide-react";
-import type { LessonRun, LessonSummary } from "@/lib/lesson";
+import { Markdown } from "@/components/Markdown";
+import { answerKey, isQuestion, type LessonRun, type LessonSummary } from "@/lib/lesson";
 import { useStore } from "@/lib/store";
 import { nextConcept, todayXp } from "@/lib/learning";
 import { useLesson } from "./state";
@@ -56,7 +57,7 @@ export function LessonComplete({ run, summary, onClose }: { run: LessonRun; summ
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.repeat) return;
+      if (e.repeat || (e.target as HTMLElement)?.closest?.("button, summary")) return;
       if (e.key === "Enter") {
         e.preventDefault();
         advanceRef.current();
@@ -77,7 +78,11 @@ export function LessonComplete({ run, summary, onClose }: { run: LessonRun; summ
   const next = goal ? nextConcept(goal, model) : null;
   const mins = Math.floor(summary.seconds / 60);
   const secs = summary.seconds % 60;
-  const title = run.kind === "placement" ? "Level check done!" : run.kind === "review" ? "Review complete!" : summary.perfect ? "Perfect lesson!" : "Lesson complete!";
+  const test = run.kind === "test";
+  const graded = run.cards.filter((c) => !c.retry && run.results[c.key] && c.card.type !== "predict");
+  const missed = [...new Set(graded.filter((c) => !run.results[c.key].correct).map((c) => c.conceptId))];
+  const gaps = [...new Set([...missed, ...run.conceptIds.filter((id) => model.concepts[id]?.gap)])];
+  const title = test ? (summary.perfect ? "100% on this test!" : summary.correct + " of " + summary.total + " correct") : run.kind === "placement" ? "Level check done!" : run.kind === "review" ? "Review complete!" : summary.perfect ? "Perfect lesson!" : "Lesson complete!";
   const skipped = run.kind === "placement" && goal ? goal.conceptIds.filter((id) => model.concepts[id]?.evidence.some((e) => e.type === "placement" || e.type === "inferred")).length : 0;
 
   return (
@@ -100,8 +105,9 @@ export function LessonComplete({ run, summary, onClose }: { run: LessonRun; summ
             <Bot companion={companion} mood="happy" size={120} />
             <div className="mt-6 text-4xl font-extrabold tracking-tight text-gold">{title}</div>
             <SpeechBubble side="bottom" className="mt-4">
-              {line}
+              {test ? gaps.length ? "Review the steps below. Two fresh test answers in a row clear a missed skill." : "Try a mixed test later to see what you still remember." : line}
             </SpeechBubble>
+            {run.cards.some((c) => c.verification === "failed") && <p className="mt-3 text-sm text-dim">Questions with unconfirmed answers were left out of your score.</p>}
             {run.kind === "placement" && (
               <div className="mt-4 text-dim">{skipped ? `You already know ${skipped} concept${skipped === 1 ? "" : "s"} on this path. They're marked done.` : "Starting from the beginning is the right call."}{next ? ` Start with ${next.name}.` : ""}</div>
             )}
@@ -115,9 +121,44 @@ export function LessonComplete({ run, summary, onClose }: { run: LessonRun; summ
               <Stat icon={<Target size={20} />} label={summary.perfect ? "Amazing" : "Accuracy"} value={summary.total ? `${Math.round(summary.accuracy * 100)}%` : "—"} color="#58cc02" />
               <Stat icon={<Timer size={20} />} label="Time" value={`${mins}:${String(secs).padStart(2, "0")}`} color="#1d9bf0" />
             </div>
+            {run.kind !== "placement" && (
+              <div className="mt-6 w-full space-y-3 text-left">
+                {gaps.length > 0 && <div className="rounded-2xl border border-flame/40 bg-flame/5 p-4">
+                  <h2 className="font-bold text-flame">Still working on</h2>
+                  {gaps.map((id) => <div key={id} className="mt-2 flex items-center gap-2 text-sm">
+                    <div className="min-w-0 flex-1">{model.concepts[id]?.name} · {model.concepts[id]?.gap?.streak ?? 0}/2</div>
+                    <Button size="sm" onClick={() => startLesson(id,run.goalId,"practice")}>Teach again</Button>
+                  </div>)}
+                  <Button block className="mt-4" variant="accent" onClick={() => useLesson.getState().startTest(gaps, run.goalId)}>Retest weak spots</Button>
+                </div>}
+                <div className="flex flex-wrap gap-2">
+                  {!gaps.length && <Button variant="accent" onClick={() => useLesson.getState().startTest(run.conceptIds, run.goalId)}>{test ? "New test" : "Test me without hints"}</Button>}
+                  <Button onClick={() => {
+                    const s = useStore.getState();
+                    if (run.goalId) s.set({ goalId: run.goalId });
+                    s.setView("notes");
+                    onClose();
+                  }}>Open notes</Button>
+                </div>
+                {graded.map(({ key, card, conceptId }, i) => {
+                  const r = run.results[key];
+                  if (!isQuestion(card) || (!test && r.correct)) return null;
+                  return <details key={key} open={!r.correct} className="rounded-2xl border border-line bg-card p-4 text-[15px]">
+                    <summary className="cursor-pointer font-bold">
+                      <span className={r.correct ? "text-good" : "text-flame"}>{i+1}. {r.correct ? "Correct" : "Review"}</span> · {model.concepts[conceptId]?.name}
+                    </summary>
+                    <Markdown text={card.prompt} className="my-3 font-semibold"/>
+                    <Markdown text={"You answered **" + r.answer + "**"} className="text-dim"/>
+                    {!r.correct && card.type !== "explain" && <Markdown text={"Answer · " + answerKey(card)} className="mt-2 font-bold text-good"/>}
+                    {r.feedback && <Markdown text={r.feedback} className="mt-3"/>}
+                    {card.explain && <Markdown text={card.explain} className="mt-3 border-t border-line pt-3"/>}
+                  </details>;
+                })}
+              </div>
+            )}
             {summary.mastery.length > 0 && (
               <div className="mt-6 w-full space-y-3 rounded-3xl border border-line bg-card p-5 text-left">
-                {summary.mastery.slice(0, 6).map((m) => (
+                {summary.mastery.map((m) => (
                   <div key={m.id}>
                     <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
                       <span className="min-w-0 break-words font-semibold">{m.name}</span>
@@ -131,7 +172,7 @@ export function LessonComplete({ run, summary, onClose }: { run: LessonRun; summ
               </div>
             )}
             <div className="mt-8 flex w-full flex-col gap-3 sm:flex-row">
-              {next && run.kind !== "review" && goal && (
+              {next && !test && run.kind !== "review" && goal && (
                 <Button size="xl" variant="soft" className="flex-1" onClick={() => startLesson(next.id, goal!.id)}>
                   {run.kind === "placement" ? "Start there" : next.id === run.conceptIds[0] ? "Keep practicing" : "Next lesson"}
                 </Button>

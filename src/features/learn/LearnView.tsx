@@ -63,7 +63,7 @@ export function LearnView() {
         <div className="mx-auto w-full max-w-[640px] px-5 pb-32 pt-6">
           <GoalHeader goal={goal} list={list} onNew={() => setNewOpen(true)} />
           <CompactBar goal={goal} />
-          <Path goal={goal} />
+          <Path key={goal.id} goal={goal} />
         </div>
       </div>
       <SidePanel goal={goal} />
@@ -119,6 +119,18 @@ function GoalHeader({ goal, list, onNew }: { goal: Goal; list: Goal[]; onNew: ()
           <ChevronDown size={22} className={cx("shrink-0 transition-transform", open && "rotate-180")} />
         </button>
         <ProgressBar value={prog.pct} tone="gold" height={8} className="mt-3" />
+        <div className="mt-3 flex items-center gap-2">
+          <select aria-label="Jump to unit" value="" className="h-9 min-w-0 flex-1 truncate rounded-xl border border-line bg-card px-2 text-sm font-semibold" onChange={(e) => {
+            const section = document.getElementById("unit-" + e.target.value);
+            section?.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click();
+            section?.scrollIntoView({ block: "start" });
+          }}>
+            <option value="" disabled>Jump to unit</option>
+            {unitsFor(goal, model).map((u) => <option key={u.index} value={u.index}>{u.index + 1}. {u.title} ({u.mastered}/{u.conceptIds.length})</option>)}
+          </select>
+          <Button size="sm" onClick={() => { set({ goalId: goal.id }); setView("notes"); }}>Notes</Button>
+          <Button size="sm" variant="accent" onClick={() => { set({ goalId: goal.id }); setView("review"); }}>Practice tests</Button>
+        </div>
         {open && (
           <div className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-3xl border border-line bg-card-2 shadow-2xl animate-rise">
             <div className="max-h-[50vh] overflow-y-auto p-2">
@@ -236,7 +248,7 @@ function Path({ goal }: { goal: Goal }) {
   const units = useMemo(() => unitsFor(goal, model), [goal, model]);
   const current = useMemo(() => nextConcept(goal, model), [goal, model]);
   const currentUnit = units.findIndex((u) => current && u.conceptIds.includes(current.id));
-  const [expanded, setExpanded] = useState<Set<number>>(() => new Set([Math.max(0, currentUnit)]));
+  const [expanded, setExpanded] = useState<Set<number>>(() => new Set(units.length <= 3 ? units.map((u) => u.index) : [Math.max(0, currentUnit)]));
   const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => {
@@ -267,10 +279,10 @@ function Path({ goal }: { goal: Goal }) {
     <div className="flex flex-col gap-7">
       {units.map((u) => {
         const color = UNIT_COLORS[u.index % UNIT_COLORS.length];
-        const open = expanded.has(u.index) || units.length <= 3;
+        const open = expanded.has(u.index);
         const done = u.mastered === u.conceptIds.length;
         return (
-          <section key={u.index} aria-label={`Unit ${u.index + 1}: ${u.title}`}>
+          <section key={u.index} id={"unit-" + u.index} className="scroll-mt-48" aria-label={`Unit ${u.index + 1}: ${u.title}`}>
             <UnitBanner
               unit={u}
               color={color}
@@ -287,6 +299,7 @@ function Path({ goal }: { goal: Goal }) {
             />
             {open && (
               <div className="relative mt-7 flex flex-col items-center gap-4">
+                <Button onClick={() => useLesson.getState().startTest(u.conceptIds, goal.id)} size="sm" variant="outline"><Target size={15} /> Test this unit</Button>
                 {u.conceptIds.map((id, i) => {
                   const c = model.concepts[id];
                   const state = nodeState(c, current);

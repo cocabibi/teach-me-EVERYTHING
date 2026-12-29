@@ -64,9 +64,33 @@ function mapper(goal, cont) {
   };
 }
 
+let sequence = 0;
 function reply(system, messages, json) {
   const last = messages[messages.length - 1]?.content ?? "";
   const text = typeof last === "string" ? last : JSON.stringify(last);
+  if (/original exam-style practice/i.test(system)) {
+    const { slots } = JSON.parse(text);
+    return JSON.stringify({ cards: slots.map((conceptId) => {
+      const n = ++sequence + 2;
+      return { conceptId, type: "input", prompt: "What is " + n + " times 2?", answer: String(n*2), explain: "Add " + n + " to itself to get " + n*2 + "." };
+    }) });
+  }
+  if (/Solve this question independently/i.test(system)) {
+    const { question } = JSON.parse(text);
+    const mult = question.match(/What is (\d+) times 2/);
+    const answer = mult ? String(Number(mult[1])*2) : question.includes("double both") ? "$x$ stays the same" : question.includes("3x + 2") ? "3" : question.includes("5x = 35") ? "7" : question.includes("Challenge") ? "8" : question.includes("Which is equal") ? "0.5" : "42";
+    return JSON.stringify({ answer });
+  }
+  if (/Write one sticky note/i.test(system)) {
+    const { skills } = JSON.parse(text);
+    return JSON.stringify({ notes: skills.map(({ id, name }) => ({ id, body: "Example note for " + name })) });
+  }
+  if (/three-step illustrated/i.test(system)) {
+    return JSON.stringify({ frames: [1,2,3].map((i) => ({
+      title: "Step " + i, text: "Sample picture " + i,
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320"><circle cx="300" cy="160" r="${i*40}" fill="gold"/></svg>`,
+    })) });
+  }
   if (/interactive lesson/i.test(system)) return JSON.stringify(lesson((text.match(/CONCEPT TO TEACH: ([^(\n]+)/) || [])[1]?.trim() || "equations"));
   if (/dependency maps/i.test(system)) return JSON.stringify(mapper((text.match(/GOAL: (.+)/) || [])[1] || "a goal", /ALREADY MAPPED/.test(text)));
   if (/grade a learner/i.test(system)) {

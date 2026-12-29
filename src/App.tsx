@@ -16,6 +16,8 @@ import { hideBoot } from "./lib/boot";
 const LessonPlayer = lazy(() => import("./features/lesson/LessonPlayer").then((m) => ({ default: m.LessonPlayer })));
 const ChatView = lazy(() => import("./features/chat/ChatView").then((m) => ({ default: m.ChatView })));
 const KnowledgeView = lazy(() => import("./features/knowledge/KnowledgeView").then((m) => ({ default: m.KnowledgeView })));
+const ExploreView = lazy(() => import("./features/explore/Explore").then((m) => ({ default: m.ExploreView })));
+const NotesView = lazy(() => import("./features/notes/NotesView").then((m) => ({ default: m.NotesView })));
 const ReviewView = lazy(() => import("./features/review/ReviewView").then((m) => ({ default: m.ReviewView })));
 const ProgressView = lazy(() => import("./features/progress/ProgressView").then((m) => ({ default: m.ProgressView })));
 const BotView = lazy(() => import("./features/bot/BotView").then((m) => ({ default: m.BotView })));
@@ -123,6 +125,8 @@ export function App() {
           <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden" data-read-root>
             <Suspense fallback={<Loading />}>
               {view === "learn" && <LearnView />}
+              {view === "explore" && <ExploreView />}
+              {view === "notes" && <NotesView />}
               {view === "review" && <ReviewView />}
               {view === "chat" && <ChatView />}
               {view === "knowledge" && <KnowledgeView />}

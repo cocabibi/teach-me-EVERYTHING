@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { Concept } from "@shared/types";
-import { generateLesson, generateReview, verifyCard, type Card, type LessonCard, type LessonRun } from "@/lib/lesson";
-import { shuffle } from "@/lib/util";
+import { generateLesson, generateReview, verifyCard, isQuestion, type LessonCard, type LessonRun } from "@/lib/lesson";
+import { generateTest } from "@/lib/test";
 import { errorText, hasModel, isAbort } from "@/lib/ai";
 import { useStore } from "@/lib/store";
 import { uid } from "@/lib/util";
@@ -12,6 +12,7 @@ interface LessonState {
   masteryBefore: Record<string, number>;
   startLesson: (conceptId: string, goalId?: string, kind?: "lesson" | "practice") => void;
   startReview: (concepts: Concept[], kind?: "review" | "placement", goalId?: string) => void;
+  startTest: (ids: string[], goalId?: string) => void;
   /** A quick level check across a goal that skips what the learner already knows. */
   startPlacement: (goalId: string) => void;
   retry: () => void;
@@ -26,35 +27,24 @@ function needModel(): boolean {
   return false;
 }
 
-/**
- * Checks each question as it streams in and swaps in a corrected version before
- * the learner answers it. Returns a function that applies known fixes to a list.
- */
+// Never change a question or shuffle its options under an active answer.
 function checker(runId: string, concepts: Record<string, Concept>, signal: AbortSignal, get: () => LessonState) {
-  const fixes = new Map<string, Card>();
-  const started = new Set<string>();
-  const apply = (c: LessonCard): LessonCard => {
-    const fixed = fixes.get(c.key);
-    if (!fixed) return c;
-    const order = fixed.type === "choice" || fixed.type === "predict" ? shuffle(fixed.options.map((_, i) => i)) : c.order;
-    return { ...c, card: fixed, order };
-  };
-  const check = (list: LessonCard[]) => {
-    for (const lc of list) {
-      if (started.has(lc.key) || lc.retry) continue;
-      started.add(lc.key);
-      void verifyCard(lc.card, concepts[lc.conceptId], signal).then((fixed) => {
-        const run = get().run;
-        if (!fixed || run?.id !== runId || run.results[lc.key]) return;
-        fixes.set(lc.key, fixed);
+  const status = new Map<string, LessonCard["verification"]>();
+  return (list: LessonCard[]) => list.map((lc) => {
+    if (!isQuestion(lc.card) || lc.card.type === "explain") return lc;
+    if (!status.has(lc.key)) {
+      status.set(lc.key, "pending");
+      const finish = (verification: LessonCard["verification"]) => {
+        if (get().run?.id !== runId || signal.aborted) return;
+        status.set(lc.key, verification);
         get().patch((r) => {
-          r.cards = r.cards.map((c) => (c.key === lc.key ? apply(c) : c));
+          r.cards = r.cards.map((c) => c.key === lc.key ? { ...c, verification } : c);
         });
-      });
+      };
+      void verifyCard(lc.card, concepts[lc.conceptId], signal).then(() => finish(undefined), () => finish("failed"));
     }
-    return list.map(apply);
-  };
-  return check;
+    return { ...lc, verification: status.get(lc.key) };
+  });
 }
 
 export const useLesson = create<LessonState>((set, get) => ({
@@ -118,6 +108,34 @@ export const useLesson = create<LessonState>((set, get) => ({
       });
   },
 
+  startTest(ids, goalId) {
+    if (!needModel()) return;
+    const { model, settings } = useStore.getState().data;
+    const concepts = [...new Set(ids)].map((id) => model.concepts[id]).filter(Boolean).slice(0, 10);
+    if (!concepts.length) return;
+    get().ac?.abort();
+    const ac = new AbortController();
+    const run: LessonRun = {
+      id: uid("test"), kind: "test", goalId, conceptIds: concepts.map((c) => c.id),
+      title: goalId ? model.goals[goalId]?.title || "Practice test" : "Practice test",
+      emoji: "", cards: [], streaming: true, results: {}, startedAt: Date.now(), streakDay: settings.streak.lastDay,
+    };
+    set({ run, ac, masteryBefore: Object.fromEntries(concepts.map((c) => [c.id, c.mastery])) });
+    generateTest(concepts, run.title, ac.signal).then((cards) => {
+      if (get().run?.id !== run.id) return;
+      get().patch((r) => {
+        r.cards = cards;
+        r.startedAt = Date.now();
+        r.streaming = false;
+      });
+    }).catch((error) => {
+      if (get().run?.id === run.id && !ac.signal.aborted) get().patch((r) => {
+        r.streaming = false;
+        r.error = errorText(error);
+      });
+    });
+  },
+
   startPlacement(goalId) {
     const { data } = useStore.getState();
     const goal = data.model.goals[goalId];
@@ -175,6 +193,7 @@ export const useLesson = create<LessonState>((set, get) => ({
   retry() {
     const run = get().run;
     if (!run) return;
+    if (run.kind === "test") return get().startTest(run.conceptIds, run.goalId);
     if (run.kind === "review" || run.kind === "placement") {
       const concepts = run.conceptIds.map((id) => useStore.getState().data.model.concepts[id]).filter(Boolean);
       get().startReview(concepts, run.kind, run.goalId);

@@ -1001,7 +1001,7 @@ function AboutTab() {
           </p>
           <p>
             Privacy: Teach Me has no servers and collects nothing. See the{" "}
-            <a className="text-accent-2 hover:underline" href="https://github.com/cocabibi/axiom-releases/blob/main/PRIVACY.md" target="_blank" rel="noreferrer">
+            <a className="text-accent-2 hover:underline" href="https://github.com/cocabibi/teach-me-EVERYTHING/blob/main/PRIVACY.md" target="_blank" rel="noreferrer">
               privacy policy
             </a>
             .

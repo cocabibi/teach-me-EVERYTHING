@@ -6,10 +6,11 @@ import { addDays, clamp, dayKey } from "./util";
 
 // ---------------- mastery ----------------
 
-export function statusFor(c: Pick<Concept, "mastery" | "evidence">): ConceptStatus {
+export function statusFor(c: Pick<Concept, "mastery" | "evidence" | "gap">): ConceptStatus {
   const m = c.mastery;
   const last = c.evidence[c.evidence.length - 1];
   const placed = c.evidence.some((e) => e.type === "placement" || e.type === "inferred");
+  if (c.gap && m >= 0.35) return "shaky";
   if (m >= 0.85 && (c.evidence.length >= 2 || placed)) return "mastered";
   if (last && last.score < 0.5 && m >= 0.35) return "shaky";
   if (m > 0.02 || c.evidence.length) return "learning";
@@ -95,18 +96,18 @@ export function dueConcepts(model: Model, now = Date.now()): Concept[] {
 
 export const ARM_GROUPS = {
   modality: {
-    symbolic: { label: "Notation-first", prompt: "Lead with precise notation and a formal statement, then unpack it." },
+    symbolic: { label: "Notation-first", prompt: "Show how familiar words translate into symbols, then walk through the formula." },
     visual: { label: "Diagram-first", prompt: "Use a diagram or an interactive plot in at least one teach card, and let the picture carry the idea." },
     spatial: { label: "Spatial", prompt: "Reason with geometry, positions and shapes wherever the idea allows." },
     example: { label: "Example-first", prompt: "Lead every teach card with a concrete worked example, then state the general rule." },
     analogy: { label: "Analogy", prompt: "Use one precise analogy that maps cleanly onto the idea, then drop it and state the real thing." },
     reverse: { label: "Work backwards", prompt: "Start from the end result and work backwards to why it must be so." },
-    socratic: { label: "Question-led", prompt: "Lead with questions so the learner reaches each step themselves before it is stated." },
+    socratic: { label: "Question-led", prompt: "After a worked example ask what to do next, then show why." },
     narrative: { label: "Story", prompt: "Frame the idea as the problem someone actually faced and how they solved it." },
   },
   length: {
-    tight: { label: "Tight", prompt: "Keep teach cards very short: two or three sentences." },
-    standard: { label: "Standard", prompt: "Teach cards are a short paragraph or one worked example." },
+    tight: { label: "Tight", prompt: "Use short lines, one per step with a reason. Keep the whole worked example." },
+    standard: { label: "Standard", prompt: "Use a clear explanation and one fully worked example." },
     deep: { label: "Deep", prompt: "Teach cards may run longer, with a second example when it helps." },
   },
   challenge: {

@@ -112,7 +112,7 @@ export function ChoiceCard({ lc, answer, setAnswer, checked }: CardUIProps) {
   );
 }
 
-export function InputCard({ lc, answer, setAnswer, checked, submit }: CardUIProps) {
+export function InputCard({ lc, answer, setAnswer, checked, hideHint }: CardUIProps & { hideHint?: boolean }) {
   const c = lc.card;
   const [hint, setHint] = useState(false);
   const ref = useRef<HTMLInputElement>(null);
@@ -138,8 +138,8 @@ export function InputCard({ lc, answer, setAnswer, checked, submit }: CardUIProp
         />
         {c.unit && <span className="shrink-0 text-lg font-semibold text-dim">{c.unit}</span>}
       </div>
-      {c.numeric && !checked && <div className="mt-2 text-[13px] text-mute">Fractions, roots and π work too: 3/4, sqrt(2), 2pi.</div>}
-      {c.hint && !checked && (
+      {c.numeric && !checked && <div className="mt-2 text-[13px] text-mute">Use your keyboard. Try 3/4, sqrt(2), 2^3, 2pi or 5P2.</div>}
+      {!hideHint && c.hint && !checked && (
         <div className="mt-4">
           {hint ? (
             <div className="flex gap-2 rounded-2xl border border-gold/30 bg-gold/10 px-4 py-3 text-[15px]">

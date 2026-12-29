@@ -10,7 +10,7 @@ import { statusFor } from "./learning";
 
 setAutoFreeze(false);
 
-export type View = "learn" | "review" | "chat" | "knowledge" | "progress" | "bot" | "settings";
+export type View = "explore" | "notes" | "learn" | "review" | "chat" | "knowledge" | "progress" | "bot" | "settings";
 type Part = "model" | "sessions" | "settings";
 
 export interface Toast {

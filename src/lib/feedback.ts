@@ -1,6 +1,6 @@
 // Feedback goes to a GitHub issue the person reviews and submits themselves.
 // Nothing is sent automatically: no keys, no chats, no personal data.
-const REPO = "https://github.com/cocabibi/axiom-releases";
+const REPO = "https://github.com/cocabibi/teach-me-EVERYTHING";
 
 export function systemInfo(): string {
   const d = window.axiomDesktop;

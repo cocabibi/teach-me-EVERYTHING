@@ -7,7 +7,9 @@ import { cx } from "@/lib/util";
 
 const TITLES: Record<string, string> = {
   learn: "Learn",
-  review: "Review",
+  review: "Review & tests",
+  notes: "Notes",
+  explore: "Explore",
   chat: "Chat",
   knowledge: "Knowledge",
   progress: "Progress",

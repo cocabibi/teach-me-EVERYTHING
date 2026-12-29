@@ -325,13 +325,13 @@ export function tryNumber(src: string): number | null {
     .replace(/\\div/g, "/")
     .replace(/\\pi/g, "pi")
     .replace(/\\left|\\right/g, "")
-    .replace(/[{}]/g, "")
+    .replace(/\{([^{}]+)\}/g, "($1)")
     .replace(/(\d),(\d{3})(?!\d)/g, "$1$2") // 1,000
     .replace(/%$/, "/100")
     // Permutations and combinations however they're written: 5P2, 5 P 2, _5P_2, P(5,2), nPr(5,2).
     .replace(/\bn?([PC])r?\(\s*(\d+)\s*,\s*(\d+)\s*\)/gi, (_, k: string, n: string, r: string) => `n${k.toUpperCase()}r(${n},${r})`)
     .replace(/_?(\d+)\s*([PC])\s*_?(\d+)/gi, (_, n: string, k: string, r: string) => `n${k.toUpperCase()}r(${n},${r})`);
-  if (!s || /[a-df-oq-zA-Z]{3,}/.test(s.replace(/sqrt|pi|ln|log|sin|cos|tan|exp|abs|nPr|nCr/g, ""))) return null;
+  if (!s || /\d\s+\d|\.\d*\./.test(s) || /[a-df-oq-zA-Z]{3,}/.test(s.replace(/sqrt|pi|ln|log|sin|cos|tan|exp|abs|round|nPr|nCr/g, ""))) return null;
   try {
     const v = evaluate(parse(s, []), {});
     return Number.isFinite(v) ? v : null;

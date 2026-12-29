@@ -1,5 +1,5 @@
-import { BarChart3, BookOpen, Calculator, MessageSquare, PanelLeftClose, PanelLeftOpen, RotateCcw, Settings, Map as MapIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { BarChart3, Shapes, StickyNote, BookOpen, Calculator, MessageSquare, PanelLeftClose, PanelLeftOpen, RotateCcw, Settings, Map as MapIcon } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useStore, type View } from "@/lib/store";
 import { dueConcepts } from "@/lib/learning";
 import { cx } from "@/lib/util";
@@ -9,6 +9,7 @@ import { Bot } from "./Bot";
 function NavItem({ icon, label, active, onClick, badge, collapsed, tour }: { icon: ReactNode; label: string; active?: boolean; onClick: () => void; badge?: ReactNode; collapsed: boolean; tour?: string }) {
   return (
     <button
+      aria-label={label}
       onClick={onClick}
       data-tour={tour}
       title={collapsed ? label : undefined}
@@ -32,14 +33,21 @@ export function Sidebar() {
   const view = useStore((s) => s.view);
   const setView = useStore((s) => s.setView);
   const collapsed = useStore((s) => s.sidebarCollapsed);
+  const [now, tick] = useState(Date.now);
+  useEffect(() => {
+    const interval = setInterval(() => tick(Date.now()), 30000);
+    return () => clearInterval(interval);
+  }, []);
   const set = useStore((s) => s.set);
   const calcOpen = useStore((s) => s.calcOpen);
   const companion = useStore((s) => s.data.settings.settings.companion);
-  const due = useStore((s) => dueConcepts(s.data.model).length);
+  const due = useStore((s) => dueConcepts(s.data.model, now).length);
 
   const items: { id: View; label: string; icon: ReactNode; badge?: ReactNode }[] = [
     { id: "learn", label: "Learn", icon: <MapIcon size={22} /> },
     { id: "review", label: "Review", icon: <RotateCcw size={22} />, badge: due ? (due > 99 ? "99+" : due) : undefined },
+    { id: "explore", label: "Explore", icon: <Shapes size={22} /> },
+    { id: "notes", label: "Notes", icon: <StickyNote size={22} /> },
     { id: "chat", label: "Chat", icon: <MessageSquare size={22} /> },
     { id: "knowledge", label: "Knowledge", icon: <BookOpen size={22} /> },
     { id: "progress", label: "Progress", icon: <BarChart3 size={22} /> },

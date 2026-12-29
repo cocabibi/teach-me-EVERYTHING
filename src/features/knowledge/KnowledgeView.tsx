@@ -147,6 +147,7 @@ function ConceptDrawer({ c, onClose }: { c: Concept; onClose: () => void }) {
         <Button variant="accent" block size="lg" onClick={() => (onClose(), start(c.id, c.goalIds[0], c.status === "mastered" ? "practice" : "lesson"))}>
           {c.evidence.length ? "Practice" : "Learn this"}
         </Button>
+        <Button block variant="outline" onClick={() => { onClose(); useLesson.getState().startTest([c.id], c.goalIds[0]); }}>Test me without hints</Button>
         {c.misconceptions.length > 0 && (
           <section>
             <div className="mb-2 flex items-center gap-2 text-sm font-bold">

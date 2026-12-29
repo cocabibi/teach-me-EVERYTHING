@@ -2,7 +2,7 @@
 // grading, and applying the results to the learner model.
 import type { Concept, Goal, Model } from "@shared/types";
 import { completeArrayItems, partialStringField } from "@shared/json";
-import { REVIEW_PROMPT, REPAIR_PROMPT, VERIFY_PROMPT, WALKTHROUGH_PROMPT } from "@shared/prompts";
+import { SOLVE_PROMPT, REVIEW_PROMPT, REPAIR_PROMPT, VERIFY_PROMPT, WALKTHROUGH_PROMPT } from "@shared/prompts";
 import { tryNumber } from "@shared/mathexpr";
 import { comesBefore, comesLater } from "@shared/path";
 import { ask, askJson, learnerContext, prompt, styleInstructions } from "./ai";
@@ -34,6 +34,7 @@ export interface LessonCard {
   order?: number[];
   /** A quick recall question on an earlier concept. */
   warmup?: boolean;
+  verification?: "pending" | "failed";
 }
 
 export interface CardResult {
@@ -47,7 +48,7 @@ export interface CardResult {
 
 export interface LessonRun {
   id: string;
-  kind: "lesson" | "review" | "practice" | "placement";
+  kind: "lesson" | "review" | "practice" | "placement" | "test";
   goalId?: string;
   conceptIds: string[];
   title: string;
@@ -71,6 +72,8 @@ export function normalizeCard(raw: unknown): Card | null {
   const r = raw as Record<string, unknown>;
   const type = String(r.type || "").toLowerCase();
   const answerIdx = (opts: string[]) => {
+    if (typeof r.answer !== "number" && typeof r.answer !== "string") return -1;
+    if (!String(r.answer).trim()) return -1;
     let a = Number(r.answer);
     if (!Number.isInteger(a) && typeof r.answer === "string") {
       const letter = r.answer.trim().match(/^([A-D])\b/i);
@@ -91,7 +94,8 @@ export function normalizeCard(raw: unknown): Card | null {
     case "mcq":
     case "truefalse":
     case "blank": {
-      const options = strs(r.options, 6).filter((o) => o.trim());
+      const options = strs(r.options, 6);
+      if (options.some((o) => !o.trim()) || new Set(options.map(normalizeAnswer)).size !== options.length) return null;
       const prompt = str(r.prompt || r.question);
       const answer = answerIdx(options);
       if (!prompt || options.length < 2 || answer < 0) return null;
@@ -104,7 +108,11 @@ export function normalizeCard(raw: unknown): Card | null {
     case "short": {
       const prompt = str(r.prompt || r.question);
       const answer = r.answer == null ? "" : String(r.answer).slice(0, 300);
-      if (!prompt || !answer) return null;
+      if (!prompt || !answer.trim() || !["string","number"].includes(typeof r.answer)) return null;
+      // Do not demand typesetting or multi-part equations from a single-line field.
+      if (/\\(?:begin|end|vec|int|sum|matrix)|[∫∑∏∈±≤≥∪∩]/.test(answer) ||
+          (/=/.test(answer) && tryNumber(normalizeAnswer(answer)) === null) ||
+          /\b(?:type|write|enter|give)\b.{0,25}\b(?:equation|interval notation|latex|ordered pair)\b/i.test(prompt)) return null;
       return {
         type: "input",
         prompt,
@@ -204,6 +212,7 @@ export function lessonContext(model: Model, concept: Concept, goal?: Goal, cardC
       ? `COMES LATER IN THIS PATH (do not teach or rely on these yet; at most mention that one is coming):\n${later}\nTeach this concept from the ground up using only what is listed above. If this idea has a formula or rule, build it here from the idea itself before using it.`
       : "",
     chains ? `WHAT THEY HAVE SHOWN BEFORE:\n${chains}` : "",
+    concept.gap ? "RETEACH this missed step with a NEW example. Check it again with different numbers. Prior attempt: " + JSON.stringify(concept.gap) : "",
     misc ? `KNOWN MISCONCEPTIONS TO REPAIR:\n${misc}` : "",
     style ? `STYLE FOR THIS LESSON: ${styleInstructions(style)}` : "",
     (() => {
@@ -291,7 +300,7 @@ export async function generateLesson(args: {
 
 /** One question per due concept, in a single call. */
 export async function generateReview(concepts: Concept[], signal: AbortSignal, onCards: (cards: LessonCard[]) => void) {
-  const list = concepts.map((c) => `- ${c.id}: ${c.name}. ${c.summary}${c.misconceptions.length ? ` (watch for: ${c.misconceptions.slice(-2).join("; ")})` : ""}`).join("\n");
+  const list = concepts.map((c) => `- ${c.id}: ${c.name}. ${c.summary}${c.gap ? " (ask a different problem on the step they missed in " + c.gap.prompt + ")" : ""}${c.misconceptions.length ? ` (watch for: ${c.misconceptions.slice(-2).join("; ")})` : ""}`).join("\n");
   const system = `${REVIEW_PROMPT}\n\n${learnerContext()}`;
   const ids = new Set(concepts.map((c) => c.id));
   let emitted = 0;
@@ -302,7 +311,7 @@ export async function generateReview(concepts: Concept[], signal: AbortSignal, o
     for (const raw of items.slice(emitted)) {
       const c = normalizeCard(raw);
       const cid = String((raw as Record<string, unknown>)?.conceptId ?? "");
-      if (c && isQuestion(c)) cards.push(toLessonCard(c, ids.has(cid) ? cid : concepts[cards.length % concepts.length].id));
+      if (c && isQuestion(c) && ids.has(cid) && !cards.some((lc) => lc.conceptId === cid)) cards.push(toLessonCard(c, cid));
     }
     emitted = items.length;
     onCards(cards.slice());
@@ -321,10 +330,24 @@ export function normalizeAnswer(s: string): string {
     .toLowerCase()
     .replace(/\$|\\,|\\!|\\;|\\text\{([^}]*)\}/g, "$1")
     .replace(/\\left|\\right/g, "")
+    .replace(/[−–—]/g, "-")
+    .replace(/(?:\btimes\b|\bmultiplied by\b)/g, "*")
+    .replace(/\b(?:over|divided by)\b/g, "/")
+    .replace(/\bsquare root of\s*/g, "sqrt ")
+    .replace(/\s+squared\b/g, "^2")
+    .replace(/\s+cubed\b/g, "^3")
     .replace(/\s+/g, " ")
-    .replace(/[.。!]+$/, "")
-    .replace(/^(x|y|a|the answer is|answer)\s*[=:]\s*/, "")
+    .trim()
+    .replace(/[.。]+$/, "")
+    .replace(/^(?:(?:the |my )?answer(?: is)?\s*[:=]?\s+|(?:[a-z]|answer)\s*[=:]\s*)/, "")
     .trim();
+}
+
+// Allow floating point noise, never a percentage of the answer. Only accept
+// rounding when the question explicitly asks for it and the key is rounded.
+export function sameValue(a: number, b: number) {
+  if (Number.isInteger(a) && Number.isInteger(b)) return a === b;
+  return Math.abs(a - b) <= 16 * Number.EPSILON * Math.max(Math.abs(a), Math.abs(b));
 }
 
 /** Quick local check. Returns null when only a model can judge it. */
@@ -340,27 +363,23 @@ export function localGrade(card: QuestionCard, answer: string | number[] | numbe
       if (normalizeAnswer(raw) === normalizeAnswer(right)) return { correct: true };
       const n = tryNumber(normalizeAnswer(raw));
       const t = tryNumber(normalizeAnswer(right));
-      if (n !== null && t !== null) return { correct: Math.abs(n - t) <= Math.max(1e-9, Math.abs(t) * 0.005) };
+      if (n !== null && t !== null) return { correct: sameValue(n, t) };
       return null;
     }
     case "order": {
       const got = answer as number[];
-      return { correct: got.every((v, i) => v === i) };
+      return { correct: Array.isArray(got) && got.length === card.items.length && got.every((v, i) => v === i) };
     }
     case "input": {
       const raw = String(answer).trim();
       if (!raw) return { correct: false };
-      const wants = [card.answer, ...(card.accept ?? [])].filter(Boolean);
+      // A generated alternative must never override a numeric answer key.
+      const target = tryNumber(normalizeAnswer(card.answer));
       const norm = normalizeAnswer(raw.replace(card.unit ? new RegExp(`\\s*${card.unit.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "i") : /$^/, ""));
-      if (wants.some((w) => normalizeAnswer(w) === norm)) return { correct: true };
+      if (norm && normalizeAnswer(card.answer) === norm) return { correct: true };
       // Compare values, so 80, 20+60, 5P2+5P3 and P(5,2)+P(5,3) all count the same.
       const n = tryNumber(norm);
-      const targets = wants.map((w) => tryNumber(normalizeAnswer(w))).filter((t): t is number => t !== null);
-      if (n !== null && targets.length) {
-        const tol = card.tolerance ?? 0.005;
-        const hit = targets.some((t) => (t === 0 ? Math.abs(n) < 1e-9 + tol : Math.abs(n - t) / Math.abs(t) <= tol));
-        return { correct: hit };
-      }
+      if (n !== null && target !== null) return { correct: sameValue(n, target) };
       // Words, units, or a different but equivalent form: the model judges the meaning.
       return null;
     }
@@ -390,13 +409,17 @@ export async function modelGrade(card: QuestionCard, answer: string, concept: Co
         content: [concept ? `CONCEPT: ${concept.name}: ${concept.summary}` : "", `QUESTION: ${"prompt" in card ? card.prompt : ""}`, expected, `LEARNER ANSWER: ${answer}`].filter(Boolean).join("\n"),
       },
     ],
-    fast: true,
     signal,
-    validate: (v): v is ModelGrade => !!v && typeof v === "object" && "score" in (v as object),
+    validate: (v): v is ModelGrade => {
+      const grade = v as Partial<ModelGrade> | null;
+      return !!grade && typeof grade.score === "number" && ["correct", "partial", "incorrect"].includes(grade.verdict ?? "");
+    },
   });
-  const score = Math.max(0, Math.min(1, Number(g.score) || 0));
+  const correct = g.verdict === "correct" && g.score >= 0.8 && (!g.intent || g.intent === "answer");
+  const partial = g.verdict === "partial" && (!g.intent || g.intent === "answer");
+  const score = correct ? 1 : partial ? Math.max(0, Math.min(0.75, g.score)) : 0;
   return {
-    verdict: g.verdict === "correct" || g.verdict === "partial" ? g.verdict : score >= 0.8 ? "correct" : score >= 0.4 ? "partial" : "incorrect",
+    verdict: correct ? "correct" : partial ? "partial" : "incorrect",
     score,
     feedback: typeof g.feedback === "string" ? g.feedback : "",
     misconception: typeof g.misconception === "string" && g.misconception.trim() && g.misconception !== "null" ? g.misconception : null,
@@ -404,28 +427,35 @@ export async function modelGrade(card: QuestionCard, answer: string, concept: Co
   };
 }
 
-/**
- * Solves a question card independently before the learner sees it. Returns a
- * corrected card when the marked answer, the options or the explanation are
- * wrong, or null when the card is fine (or can't be checked).
- */
-export async function verifyCard(card: Card, concept: Concept | undefined, signal: AbortSignal): Promise<Card | null> {
-  if (!isQuestion(card) || card.type === "explain") return null;
-  try {
-    const r = await askJson<{ ok?: boolean; card?: unknown }>({
-      system: VERIFY_PROMPT,
-      messages: [{ role: "user", content: `${concept ? `CONCEPT: ${concept.name}: ${concept.summary}
-` : ""}CARD:
-${JSON.stringify(card)}` }],
-      fast: true,
-      signal,
-    });
-    if (!r || r.ok !== false || !r.card) return null;
-    const fixed = normalizeCard(r.card);
-    return fixed && fixed.type === card.type ? fixed : null;
-  } catch {
-    return null;
+// A conflicting solve is held out of scoring. Never silently accept either key.
+export function checkSolution(card: QuestionCard, solved: { answer?: string | number; invalid?: boolean; calculation?: string; explain?: string }) {
+  if (solved.invalid || solved.answer == null || !String(solved.answer).trim()) return false;
+  if (card.type !== "choice" && card.type !== "input" && card.type !== "predict") return false;
+  const expected = card.type === "input" ? card.answer : card.options[card.answer];
+  const n = tryNumber(normalizeAnswer(expected));
+  if (n !== null && typeof solved.calculation === "string") {
+    const computed = tryNumber(solved.calculation);
+    if (computed !== null && !sameValue(n, computed)) return false;
   }
+  if (card.type !== "input" && n !== null && card.options.some((o, i) => i !== card.answer && localGrade(card, o)?.correct)) return false;
+  return localGrade(card, String(solved.answer))?.correct === true;
+}
+
+export async function verifyCard(card: Card, concept: Concept | undefined, signal: AbortSignal): Promise<Card> {
+  if (!isQuestion(card) || card.type === "explain") return card;
+  if (card.type === "order") {
+    const r = await askJson<{ ok?: boolean }>({
+      system: VERIFY_PROMPT, messages: [{ role: "user", content: JSON.stringify(card) }], signal,
+    });
+    if (r.ok !== true) throw new Error("Unclear order");
+    return card;
+  }
+  const problem = { topic: concept?.name, question: card.prompt, ...("options" in card ? { options: shuffle(card.options) } : { unit: card.unit }) };
+  const solved = await askJson<Parameters<typeof checkSolution>[1]>({
+    system: SOLVE_PROMPT, messages: [{ role: "user", content: JSON.stringify(problem) }], signal, temperature: 0,
+  });
+  if (!checkSolution(card, solved)) throw new Error("The answer keys disagree.");
+  return card;
 }
 
 /** "I don't know": a step-by-step walkthrough of this exact question. */
@@ -473,13 +503,16 @@ export function xpFor(card: QuestionCard, r: CardResult): number {
 export function recordAnswer(run: LessonRun, lc: LessonCard, r: CardResult) {
   const card = lc.card;
   if (!isQuestion(card)) return;
-  const weight = card.type === "predict" ? 0.25 : run.kind === "placement" ? 0.4 : run.kind === "review" ? 1.2 : lc.retry ? 0.6 : card.type === "explain" ? 1.2 : 1;
+  const weight = card.type === "predict" ? 0.25 : run.kind === "placement" ? 0.4 : run.kind === "review" || card.type === "explain" ? 1.2 : 1;
   const xp = xpFor(card, r);
   useStore.getState().mutate(["model", "settings"], (d) => {
     const c = d.model.concepts[lc.conceptId];
-    if (c && !(card.type === "predict" && !r.correct)) {
+    if (c && !lc.retry && !(card.type === "predict" && !r.correct)) {
+      if (card.type !== "predict" && run.kind !== "placement") {
+        trackGap(c, card, r, run.kind === "test");
+      }
       // A wrong prediction before teaching is expected, not evidence of a gap.
-      applyEvidence(c, r.score, run.kind === "review" ? "review" : card.type === "predict" || run.kind === "placement" ? "probe" : "check", weight);
+      applyEvidence(c, r.score, run.kind === "test" ? "test" : run.kind === "review" ? "review" : card.type === "predict" || run.kind === "placement" ? "probe" : "check", weight);
       c.chains = [
         ...(c.chains ?? []),
         { ts: Date.now(), prompt: "prompt" in card ? card.prompt : "", answer: r.answer, summary: r.feedback, verdict: r.correct ? "correct" : r.score > 0.3 ? "partial" : "incorrect", score: r.score },
@@ -514,9 +547,9 @@ export function finishLesson(run: LessonRun, masteryBefore: Record<string, numbe
   const graded = run.cards.filter((lc) => isQuestion(lc.card) && lc.card.type !== "predict" && !lc.retry && run.results[lc.key]);
   const correct = graded.filter((lc) => run.results[lc.key].correct).length;
   const total = graded.length;
-  const accuracy = total ? graded.reduce((s, lc) => s + run.results[lc.key].score, 0) / total : 1;
-  const perfect = total > 0 && correct === total;
-  const bonus = (run.kind === "lesson" || run.kind === "practice" ? XP.lessonBonus : 0) + (perfect ? XP.perfectBonus : 0);
+  const accuracy = total ? graded.reduce((s, lc) => s + run.results[lc.key].score, 0) / total : 0;
+  const perfect = total > 0 && correct === total && !run.cards.some((c) => c.verification === "failed");
+  const bonus = total === 0 ? 0 : (run.kind === "lesson" || run.kind === "practice" ? XP.lessonBonus : 0) + (perfect ? XP.perfectBonus : 0);
   const seconds = Math.round((Date.now() - run.startedAt) / 1000);
   const prevDay = run.streakDay;
   let earned = 0;
@@ -525,6 +558,14 @@ export function finishLesson(run: LessonRun, masteryBefore: Record<string, numbe
     if (r && isQuestion(lc.card)) earned += xpFor(lc.card, r);
   }
   useStore.getState().mutate(["model", "settings"], (d) => {
+    if (run.kind === "lesson" || run.kind === "practice") {
+      const c = d.model.concepts[run.conceptIds[0]];
+      const body = lessonNote(run.cards);
+      if (c && body) {
+        c.studyNote = { ...c.studyNote, body };
+        c.updatedAt = Date.now();
+      }
+    }
     const perConcept = new Map<string, number[]>();
     for (const lc of graded) {
       const arr = perConcept.get(lc.conceptId) ?? [];
@@ -549,10 +590,19 @@ export function finishLesson(run: LessonRun, masteryBefore: Record<string, numbe
           stack.push(...p.prereqs);
         }
       }
+      const previousDue = c.srs?.due;
       scheduleReview(c, acc);
+      // Check new learning again within a day. A quick retest shouldn't
+      // postpone the delayed recall that shows whether it stuck.
+      if (c.srs) {
+        const now = Date.now();
+        if (previousDue && previousDue > now) c.srs.due = Math.min(c.srs.due, previousDue);
+        if (!previousDue || run.kind === "test") c.srs.due = Math.min(c.srs.due, now + 86_400_000);
+        if (c.gap && acc < 1) c.srs.due = Math.min(c.srs.due, now + 10 * 60_000);
+      }
       if (run.kind !== "placement") c.lastTaughtAt = Date.now();
     }
-    if (run.style && run.kind !== "review" && run.kind !== "placement") {
+    if (total && run.style && run.kind !== "review" && run.kind !== "placement") {
       const kind = d.model.concepts[run.conceptIds[0]]?.kind;
       rewardStyle(d.model.learner, run.style, accuracy, kind);
     }
@@ -560,11 +610,18 @@ export function finishLesson(run: LessonRun, masteryBefore: Record<string, numbe
     // Finishing anything counts for the streak, even a rough review.
     touchStreak(d.settings);
     logActivity(d.model.learner, {
-      lessons: run.kind === "review" || run.kind === "placement" ? 0 : 1,
-      reviews: run.kind === "review" ? 1 : 0,
+      lessons: run.kind === "lesson" || run.kind === "practice" ? 1 : 0,
+      reviews: run.kind === "review" || run.kind === "test" ? 1 : 0,
       minutes: Math.max(1, Math.round(seconds / 60)),
     });
-    if (run.goalId && d.model.goals[run.goalId]) d.model.goals[run.goalId].updatedAt = Date.now();
+    const goal = run.goalId && d.model.goals[run.goalId];
+    if (goal) {
+      goal.updatedAt = Date.now();
+      if (run.kind === "test" && total) {
+        const missed = [...new Set(graded.filter((c) => !run.results[c.key].correct).map((c) => c.conceptId))];
+        goal.tests = [...(goal.tests ?? []), { at: goal.updatedAt, correct, total, ids: run.conceptIds, missed }].slice(-30);
+      }
+    }
   });
   const after = useStore.getState().data;
   return {
@@ -582,4 +639,33 @@ export function finishLesson(run: LessonRun, masteryBefore: Record<string, numbe
     streakExtended: after.settings.streak.lastDay !== prevDay,
     streak: after.settings.streak.days,
   };
+}
+
+export function answerKey(card: QuestionCard) {
+  switch (card.type) {
+    case "choice":
+    case "predict": return card.options[card.answer];
+    case "order": return card.items.join(" → ");
+    case "input": return card.answer + (card.unit ? " " + card.unit : "");
+    case "explain": return card.explain ?? "";
+  }
+}
+
+export function trackGap(c: Concept, card: QuestionCard, result: CardResult, test: boolean) {
+  if (test) c.testedAt = Date.now();
+  if (!result.correct) {
+    c.gap = {
+      ts: Date.now(), streak: 0, prompt: card.prompt, answer: result.answer,
+      solution: card.explain || result.feedback || answerKey(card),
+    };
+  } else if (test && c.gap && ++c.gap.streak >= 2) {
+    delete c.gap;
+  }
+}
+
+export function lessonNote(cards: LessonCard[]) {
+  const recap = cards.find(({ card }) => card.type === "recap");
+  if (recap?.card.type === "recap" && recap.card.body.trim()) return recap.card.body.trim();
+  const ideas = cards.flatMap(({ card }) => card.type === "teach" && card.keyIdea ? [card.keyIdea] : []);
+  return [...new Set(ideas)].map((idea) => "- " + idea).join("\n");
 }

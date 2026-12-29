@@ -76,6 +76,7 @@ export function sanitizeSvg(src: string): string | null {
     [...el.children].forEach(walk);
   };
   walk(root);
+  if (!root.getAttribute("xmlns")) root.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   root.removeAttribute("width");
   root.removeAttribute("height");
   if (!root.getAttribute("viewBox")) root.setAttribute("viewBox", "0 0 400 300");
@@ -86,7 +87,7 @@ export function sanitizeSvg(src: string): string | null {
 function SvgBlock({ code }: { code: string }) {
   const clean = sanitizeSvg(code);
   if (!clean) return <CodeBlock lang="svg" code={code} />;
-  return <div className="my-3 flex justify-center rounded-2xl border border-line bg-[#09090a] p-4" dangerouslySetInnerHTML={{ __html: clean }} />;
+  return <img className="my-3 max-h-[420px] w-full rounded-2xl border border-line bg-[#09090a] p-4" src={"data:image/svg+xml;charset=utf-8," + encodeURIComponent(clean)} alt="Illustration for this explanation" />;
 }
 
 function Photo({ line }: { line: string }) {

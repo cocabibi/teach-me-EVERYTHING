@@ -14,7 +14,7 @@ function headersFor(p: Provider): Record<string, string> {
       h["anthropic-version"] = "2023-06-01";
     }
     if (host === "openrouter.ai") {
-      h["http-referer"] = "https://github.com/cocabibi/axiom-releases";
+      h["http-referer"] = "https://github.com/cocabibi/teach-me-EVERYTHING";
       h["x-title"] = "Axiom";
     }
   } catch {

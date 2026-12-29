@@ -1,7 +1,7 @@
 {
   "name": "axiom",
   "productName": "Axiom",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Teach Me: a tutor that teaches you anything, step by step.",
   "author": {
     "name": "cocabibi",
@@ -118,7 +118,7 @@
       {
         "provider": "github",
         "owner": "cocabibi",
-        "repo": "axiom-releases",
+        "repo": "teach-me-EVERYTHING",
         "releaseType": "release"
       }
     ],
@@ -166,5 +166,5 @@
       "maintainer": "cocabibi"
     }
   },
-  "homepage": "https://github.com/cocabibi/axiom-releases"
+  "homepage": "https://github.com/cocabibi/teach-me-EVERYTHING"
 }

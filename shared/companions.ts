@@ -426,7 +426,7 @@ export function personaPrompt(c: Companion): string {
   const traits = [
     level(t.humor, "Almost no jokes.", "Light humor when it fits.", "Lots of humor, as long as the facts stay exact."),
     level(t.warmth, "Neutral and businesslike.", "Friendly.", "Very warm and encouraging."),
-    level(t.brevity, "Thorough: full explanations with extra examples.", "Balanced length.", "Very brief: say it in as few words as possible without losing accuracy."),
+    level(t.brevity, "Thorough: full explanations with extra examples.", "Balanced length.", "Keep phrasing direct. Preserve every step and its reason when teaching."),
     level(t.challenge, "Gentle: lots of scaffolding and hints.", "Moderate challenge.", "Demanding: harder checks, fewer hints, expects rigor."),
     level(t.formality, "Casual, conversational language.", "Plain, neutral language.", "Formal academic language."),
     c.emoji ? "Emoji are welcome, sparingly." : "No emoji.",

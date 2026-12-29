@@ -286,3 +286,20 @@ input[type="range"].slim:focus-visible::-webkit-slider-thumb {
   animation-duration: 0.001ms !important;
   transition-duration: 0.001ms !important;
 }
+
+.note-board {
+  background: radial-gradient(#ffffff14 1px, transparent 1.2px) 0 0 / 18px 18px, #09090b;
+}
+.paper-note {
+  color: #1d212a;
+  overflow-wrap: anywhere;
+  box-shadow: inset 0 -4px 0 #00000010, 0 5px 12px #0006;
+}
+.paper-note .prose-ax, .paper-note .prose-ax strong, .paper-note .prose-ax li::marker,
+.paper-note .prose-ax code:not(pre code), .paper-note .prose-ax a {
+  color: inherit;
+}
+.paper-note .prose-ax code:not(pre code) { background: #ffffff50; }
+.paper-note .katex { white-space: normal; }
+.paper-note .prose-ax { overflow-x: auto; }
+.paper-note button:focus-visible { outline: 2px solid #20202b; }

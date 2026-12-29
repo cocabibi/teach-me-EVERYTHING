@@ -35,7 +35,10 @@ export interface Chain {
   score?: number;
 }
 
+export interface DemoFrame { title: string; text: string; svg: string }
+
 export interface Concept {
+  diagram?: DemoFrame[];
   id: string;
   name: string;
   summary: string;
@@ -53,6 +56,10 @@ export interface Concept {
   createdAt: number;
   updatedAt: number;
   lastTaughtAt?: number;
+  studyNote?: { body: string; pinned?: boolean; personal?: string };
+  /** A miss stays open until two independent test questions are right in a row. */
+  gap?: { prompt: string; answer: string; solution: string; streak: number; ts: number };
+  testedAt?: number;
   inferred?: boolean;
   srs?: SrsCard;
 }
@@ -74,6 +81,7 @@ export interface Goal {
   capstone?: string;
   sessionId?: string;
   units?: GoalUnit[];
+  tests?: { at: number; correct: number; total: number; ids: string[]; missed: string[] }[];
   emoji?: string;
   /** Mapping still has areas left to fill in. */
   remaining?: string[];

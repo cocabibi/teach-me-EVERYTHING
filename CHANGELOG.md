@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.0
+
+- Lessons now have room for complete worked examples. Reopen earlier steps or ask the side tutor about your draft and previous attempts.
+- Explore counting, parabolas and an animal cell freely. You can also generate illustrated walkthroughs for your own topics.
+- Notes collects lesson takeaways by goal and unit. Pin a card, add a reminder, cover it for recall or revisit a missed question.
+- Practice tests hide feedback until submission. Review worked solutions, track scores and retest weak spots on fresh questions. Two consecutive correct test answers clear an open mistake.
+- A second solve checks generated answer keys. The app excludes unresolved questions from scoring. Keyboard math supports fractions, powers, factorials and counting expressions. Close but unequal numbers no longer receive automatic credit.
+
 ## 2.3.0
 
 ### Axiom is now Teach Me

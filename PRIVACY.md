@@ -23,4 +23,4 @@ Axiom does not ask for your name, age, email or any account with the developer. 
 
 ## Contact
 
-Questions about this policy: open an issue at https://github.com/cocabibi/axiom-releases/issues.
+Questions about this policy: open an issue at https://github.com/cocabibi/teach-me-EVERYTHING/issues.

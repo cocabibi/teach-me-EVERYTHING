@@ -2,13 +2,21 @@
 
 An adaptive learning partner for Windows, macOS and Linux. Tell it a goal, and it builds a path of bite-sized lessons, teaches one idea at a time in the voice of a bot you design, and schedules reviews right before you'd forget.
 
-**Download** the latest from [Releases](https://github.com/cocabibi/axiom-releases/releases): `Teach-Me-Setup-*.exe` for Windows, `Teach-Me-*-mac.dmg` for macOS, `Teach-Me-*.AppImage` or `.deb` for Linux. Windows and Linux copies update themselves.
+**Download** the latest from [Releases](https://github.com/cocabibi/teach-me-EVERYTHING/releases): `Teach-Me-Setup-*.exe` for Windows, `Teach-Me-*-mac.dmg` for macOS, `Teach-Me-*.AppImage` or `.deb` for Linux. Windows and Linux copies update themselves.
 
 > First launch: Windows may say "Windows protected your PC" (click **More info → Run anyway**), and macOS may say the app is from an unidentified developer (right-click → **Open**). That's because the app isn't code-signed yet, not because anything is wrong.
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/6rgp7zz4wrc)
 
 Teach Me is free. If it helps you learn, you can [buy me a coffee](https://buymeacoffee.com/6rgp7zz4wrc).
+
+## Studying in 2.4
+
+**Explore** lets you try interactive demonstrations without starting a lesson. Choose a topic to draw an illustrated walkthrough. **Notes** groups takeaways and mistakes by unit. Older topics start with an outline. Use **Write missing notes** to fill them in.
+
+Under **Review**, take a mixed test, choose a unit, or focus on missed skills. Submit to see worked solutions. The score is for that set of questions. Review later to check retention. Generated tests are practice material. They do not certify exam readiness.
+
+Test generation, fresh follow-ups, answer checks and custom diagrams use your selected model and may incur provider charges. Independent checks can still miss mistakes. The three built-in demonstrations run locally.
 
 ## Highlights
 

@@ -1,7 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { X, Flame, MessageCircleQuestion, RefreshCw, Sparkles, Zap, Flag, Volume2, VolumeX, Calculator, Settings as SettingsIcon } from "lucide-react";
+import { History, X, Flame, MessageCircleQuestion, RefreshCw, Sparkles, Zap, Flag, Volume2, VolumeX, Calculator, Settings as SettingsIcon } from "lucide-react";
 import { useLesson } from "./state";
 import { ChoiceCard, ExplainCard, InputCard, OrderCard, TeachCard, type Answer } from "./Cards";
+import { Demo, ExploreButton, relatedDemo } from "../explore/Explore";
+import { generateTest } from "@/lib/test";
+import { TestPlayer } from "./TestPlayer";
 import { LessonComplete } from "./Complete";
 import { AskPanel } from "./AskPanel";
 import { explainAgain, walkThrough, finishLesson, isQuestion, localGrade, modelGrade, recordAnswer, toLessonCard, xpFor, CARD_COUNT, type CardResult, type LessonSummary } from "@/lib/lesson";
@@ -27,9 +30,9 @@ const NUDGES = ["Your turn.", "Try this one.", "What do you think?", "Take a sho
 const TIPS = [
   "Tip: guessing before you're taught makes the idea stick better.",
   "Tip: press 1 to 4 to pick an answer, Enter to check.",
-  "Tip: missed questions come back at the end of the lesson.",
+  "Tip: a miss gives you a new problem on the same skill.",
   "Tip: \"Explain differently\" gets you a fresh angle on any miss.",
-  "Tip: Teach Me schedules reviews right before you'd forget.",
+  "Tip: try covering your notes and saying each idea back from memory.",
 ];
 
 export function LessonPlayer() {
@@ -63,22 +66,26 @@ export function LessonPlayer() {
   const [xp, setXp] = useState(0);
   const [summary, setSummary] = useState<LessonSummary | null>(null);
   const [askOpen, setAskOpen] = useState(false);
+  const discussion = useRef<import("./AskPanel").Msg[]>([]);
   // The calculator and settings stay reachable in the middle of a lesson.
   const [settingsOpen, setSettingsOpen] = useState(false);
   const calcOpen = useStore((s) => s.calcOpen);
   const setUi = useStore((s) => s.set);
   const speaking = useReading((s) => s.id === "card");
+  const [history, showHistory] = useState(false);
   const [quitOpen, setQuitOpen] = useState(false);
   const [again, setAgain] = useState<{ text: string; busy: boolean } | null>(null);
   const [tip] = useState(() => TIPS[Math.floor(Math.random() * TIPS.length)]);
+  const explanation = useRef<AbortController | null>(null);
   const gradeAc = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const lc = run.cards[index];
-  const card = lc?.card;
+  const test = run.kind === "test";
+  const card = lc?.verification ? undefined : lc?.card;
   const concept = lc ? concepts[lc.conceptId] : undefined;
   const question = card && isQuestion(card);
-  const waiting = !lc && run.streaming;
+  const waiting = (!lc && run.streaming) || lc?.verification === "pending";
   // If the stream broke partway, finish with what was answered instead of showing an error.
   const atEnd = !lc && !run.streaming && (!run.error || index > 0);
 
@@ -87,7 +94,7 @@ export function LessonPlayer() {
   const progress = expected ? (index + (phase === "checked" ? 1 : 0)) / expected : 0;
 
   useEffect(() => {
-    if (!line && run.cards.length) setLine({ text: companionLine(companion, "start"), mood: "happy" });
+    if (!test && !line && run.cards.length) setLine({ text: companionLine(companion, "start"), mood: "happy" });
   }, [run.cards.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Reaching the end: finish once.
@@ -103,7 +110,7 @@ export function LessonPlayer() {
     scrollRef.current?.scrollTo({ top: 0 });
     stopSpeaking();
   }, [index]);
-  useEffect(() => () => stopSpeaking(), []);
+  useEffect(() => () => { stopSpeaking(); gradeAc.current?.abort(); explanation.current?.abort(); }, []);
 
   // Take focus away from whatever was clicked to open the lesson, so Enter can't re-trigger it.
   const rootRef = useRef<HTMLDivElement>(null);
@@ -120,6 +127,8 @@ export function LessonPlayer() {
   }, [card, question, answer]);
 
   const next = useCallback(() => {
+    explanation.current?.abort();
+    setAskOpen(false);
     setIndex((i) => i + 1);
     setAnswer(null);
     setResult(null);
@@ -131,7 +140,7 @@ export function LessonPlayer() {
 
   const finishResult = useCallback(
     (r: CardResult) => {
-      if (!lc || !card || !isQuestion(card)) return;
+      if (!lc || !card || !isQuestion(card) || useLesson.getState().run?.id !== run.id) return;
       setResult(r);
       setPhase("checked");
       patch((x) => void (x.results[lc.key] = r));
@@ -151,16 +160,27 @@ export function LessonPlayer() {
         setCombo(0);
         setLine({ text: companionLine(companion, "wrong"), mood: "sad" });
         play("wrong");
-        // Missed questions come back once at the end.
-        if (!lc.retry && card.type !== "explain" && run.kind !== "placement") {
+        // Queue one fresh, independently checked problem for this skill.
+        const skill = useStore.getState().data.model.concepts[lc.conceptId];
+        const signal = useLesson.getState().ac?.signal;
+        if (skill && signal && !lc.retry && run.kind !== "placement" && !run.cards.some((c) => c.retry && c.conceptId === lc.conceptId)) {
+          const slot = toLessonCard(card, lc.conceptId);
+          slot.retry = true;
+          slot.verification = "pending";
           patch((x) => {
-            const copy = toLessonCard(card, lc.conceptId);
-            copy.retry = true;
-            // Retries go after everything already seen, but before a recap that hasn't been shown yet.
-            const recapAt = x.cards.findIndex((c, i) => i > index && c.card.type === "recap" && !c.retry);
-            if (recapAt >= 0 && !x.streaming) x.cards.splice(recapAt, 0, copy);
-            else x.cards.push(copy);
+            const recapAt = x.cards.findIndex((c, i) => i > index && c.card.type === "recap");
+            if (recapAt >= 0 && !x.streaming) x.cards.splice(recapAt, 0, slot);
+            else x.cards.push(slot);
           });
+          const replace = (fresh?: typeof slot) => {
+            if (signal.aborted || useLesson.getState().run?.id !== run.id) return;
+            patch((x) => {
+              x.cards = x.cards.map((c) => c.key !== slot.key ? c : fresh
+                ? { ...fresh, key: slot.key, retry: true }
+                : { ...slot, verification: "failed" });
+            });
+          };
+          void generateTest([skill], run.title, signal, true).then(([fresh]) => replace(fresh), () => replace());
         }
       }
     },
@@ -168,7 +188,7 @@ export function LessonPlayer() {
   );
 
   const check = useCallback(async () => {
-    if (!lc || !card) return;
+    if (test || !lc || !card) return;
     if (!question) return next();
     const ph = phaseRef.current;
     if (ph === "checked") return next();
@@ -190,7 +210,8 @@ export function LessonPlayer() {
     gradeAc.current = new AbortController();
     try {
       const g = await modelGrade(card, ansText, concept, gradeAc.current.signal);
-      const correct = g.verdict === "correct" || g.score >= 0.8;
+      if (gradeAc.current.signal.aborted) return;
+      const correct = g.verdict === "correct";
       finishResult({ correct, score: g.score, attempts: lc.retry ? 2 : 1, answer: ansText, feedback: g.feedback, misconception: g.misconception });
     } catch (e) {
       if (isAbort(e)) return;
@@ -207,7 +228,7 @@ export function LessonPlayer() {
   // Keyboard: 1-6 pick, Enter checks/continues, Esc closes panels.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (summary || quitOpen || e.repeat) return;
+      if (test || summary || quitOpen || e.repeat || document.querySelector('[role="dialog"]')) return;
       const t = e.target as HTMLElement;
       if (settingsOpen) {
         if (e.key === "Escape") setSettingsOpen(false);
@@ -254,27 +275,28 @@ export function LessonPlayer() {
     if (!card || !isQuestion(card)) return;
     finishResult({ correct: false, score: 0, attempts: 1, answer: "(I don't know)" });
     setAgain({ text: "", busy: true });
-    const ac = new AbortController();
+    const ac = explanation.current = new AbortController();
     try {
-      const text = await walkThrough(card, concept, ac.signal, (full) => setAgain({ text: full, busy: true }));
-      setAgain({ text, busy: false });
+      const text = await walkThrough(card, concept, ac.signal, (full) => !ac.signal.aborted && setAgain({ text: full, busy: true }));
+      if (!ac.signal.aborted) setAgain({ text, busy: false });
     } catch (e) {
-      setAgain({ text: errorText(e), busy: false });
+      if (!ac.signal.aborted) setAgain({ text: errorText(e), busy: false });
     }
   };
 
   const explainDifferently = async () => {
     if (!card || !isQuestion(card) || !result) return;
     setAgain({ text: "", busy: true });
-    const ac = new AbortController();
+    const ac = explanation.current = new AbortController();
     try {
-      const text = await explainAgain(card, result.answer, concept, ac.signal, (full) => setAgain({ text: full, busy: true }));
-      setAgain({ text, busy: false });
+      const text = await explainAgain(card, result.answer, concept, ac.signal, (full) => !ac.signal.aborted && setAgain({ text: full, busy: true }));
+      if (!ac.signal.aborted) setAgain({ text, busy: false });
     } catch (e) {
-      setAgain({ text: errorText(e), busy: false });
+      if (!ac.signal.aborted) setAgain({ text: errorText(e), busy: false });
     }
   };
 
+  if (test && lc) return <TestPlayer run={run} />;
   if (summary) return <LessonComplete run={run} summary={summary} onClose={close} />;
 
   const right = phase === "checked" && result?.correct;
@@ -303,7 +325,7 @@ export function LessonPlayer() {
   const reportCard = () =>
     openFeedback("lesson", `Lesson card problem: ${run.title}`, `What's wrong with this card?\n\n\n\nCard (from the lesson "${run.title}"):\n\n\`\`\`json\n${JSON.stringify(card, null, 2).slice(0, 3000)}\n\`\`\``);
   const primaryVariant = phase === "checked" ? (feedbackTone === "bad" ? "bad" : feedbackTone === "partial" ? "gold" : feedbackTone === "neutral" ? "accent" : "good") : question ? "good" : "primary";
-  const primaryLabel = phase === "checked" || !question ? (card?.type === "recap" ? "Finish" : "Continue") : "Check";
+  const primaryLabel = phase === "checked" || !question ? (card?.type === "recap" && !run.streaming && index === run.cards.length - 1 ? "Finish" : "Continue") : "Check";
 
   return (
     <div ref={rootRef} tabIndex={-1} data-lesson-root className="fixed inset-0 z-40 flex flex-col bg-black outline-none animate-fade">
@@ -313,6 +335,12 @@ export function LessonPlayer() {
           <X size={22} />
         </button>
         <div className="no-drag mx-auto flex w-full max-w-[1060px] min-w-0 items-center gap-3">
+          {!test && index > 0 && (
+            <button aria-label="Earlier steps" onClick={() => showHistory(true)} className="flex shrink-0 items-center gap-2 rounded-lg px-2 py-1 text-sm font-semibold text-dim hover:bg-hover">
+              <History size={17}/><span className="max-sm:hidden">Earlier steps</span>
+            </button>
+          )}
+          {!test && lc && <span className="text-sm font-bold tabular-nums">{index+1}{!run.streaming && " / " + run.cards.length}</span>}
           <ProgressBar value={progress} className="min-w-0 flex-1" height={14} />
           {combo >= 2 && (
             <span className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-flame animate-pop" title="Answers in a row">
@@ -350,7 +378,7 @@ export function LessonPlayer() {
             {run.error && !lc && index === 0 ? (
               <div className="flex max-w-md flex-col items-center text-center animate-rise">
                 <Bot companion={companion} mood="sad" size={120} />
-                <div className="mt-5 text-xl font-bold">That lesson didn't load</div>
+                <div className="mt-5 text-xl font-bold">{test ? "Test unavailable" : "That lesson didn't load"}</div>
                 <div className="mt-2 break-words text-dim">{run.error}</div>
                 <div className="mt-6 flex gap-3">
                   <Button variant="ghost" onClick={close}>
@@ -364,12 +392,18 @@ export function LessonPlayer() {
             ) : waiting ? (
               <div className="flex w-full max-w-md flex-col items-center text-center animate-rise">
                 <Bot companion={companion} mood="think" size={150} />
-                <div className="mt-6 text-2xl font-extrabold tracking-tight">{index === 0 ? `${companion.name} is writing your lesson` : "Writing the next card"}</div>
+                <div className="mt-6 text-2xl font-extrabold tracking-tight">{test ? "Writing questions and checking the answers" : lc?.verification ? "Double-checking the answer" : index === 0 ? `${companion.name} is writing your lesson` : "Writing the next card"}</div>
                 <div className="mt-1.5 text-dim">{run.title}</div>
                 <Dots className="mt-4 text-accent-2" />
-                {index === 0 && <div className="mt-8 text-sm text-mute">{tip}</div>}
+                {!test && index === 0 && <div className="mt-8 text-sm text-mute">{tip}</div>}
               </div>
-            ) : lc ? (
+            ) : lc?.verification === "failed" ? (
+              <div className="max-w-md text-center">
+                <h2 className="text-xl font-bold">I couldn’t confirm this answer</h2>
+                <p className="my-4 text-dim">The checks disagreed or couldn’t finish. This question won’t count toward your score.</p>
+                <Button variant="primary" onClick={next}>Skip question</Button>
+              </div>
+            ) : lc && card ? (
               <div key={lc.key} className="flex w-full max-w-[1060px] flex-col items-center gap-5 md:flex-row md:items-center md:gap-10">
                 {/* The companion, beside the card on wide screens and above it on narrow ones. */}
                 <div className="flex w-full shrink-0 items-center gap-3 md:w-[210px] md:flex-col md:gap-4">
@@ -396,7 +430,7 @@ export function LessonPlayer() {
                     <div className="mb-3 flex items-center gap-2">
                       {lc.retry && (
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-flame/40 bg-flame/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-flame">
-                          <RefreshCw size={12} /> Try this again
+                          <RefreshCw size={12} /> Same skill, new problem
                         </span>
                       )}
                       {lc.warmup && !lc.retry && (
@@ -420,6 +454,11 @@ export function LessonPlayer() {
                     </div>
 
                     {(card.type === "teach" || card.type === "recap") && <TeachCard lc={lc} />}
+                    {card.type === "teach" && concept && relatedDemo(concept) && run.cards.find((c) => c.card.type === "teach")?.key === lc.key && (
+                      <div className="mt-5 rounded-2xl border border-line bg-black/50 p-4">
+                        <Demo id={relatedDemo(concept)}/>
+                      </div>
+                    )}
                     {(card.type === "choice" || card.type === "predict") && <ChoiceCard lc={lc} answer={answer} setAnswer={setAnswer} checked={phase !== "answering"} submit={() => void check()} />}
                     {card.type === "input" && <InputCard lc={lc} answer={answer} setAnswer={setAnswer} checked={phase !== "answering"} submit={() => void check()} />}
                     {card.type === "order" && <OrderCard lc={lc} answer={answer} setAnswer={setAnswer} checked={phase === "checked"} submit={() => void check()} />}
@@ -490,12 +529,13 @@ export function LessonPlayer() {
                         </div>
                       ) : (
                         phase === "answering" &&
-                        question && (
+                        (question || card.type === "teach" || card.type === "recap") && (
                           <>
                             <button onClick={() => setAskOpen(true)} className="inline-flex items-center gap-1.5 text-sm font-semibold text-dim hover:text-ink">
                               <MessageCircleQuestion size={16} /> Ask {companion.name}
                             </button>
-                            {card.type !== "predict" && (
+                            {concept && !question && <ExploreButton concept={concept} source={card.body}/>}
+                            {question && card.type !== "predict" && (
                               <button onClick={() => void dontKnow()} className="inline-flex items-center gap-1.5 text-sm font-semibold text-mute hover:text-ink">
                                 I don't know
                               </button>
@@ -524,9 +564,23 @@ export function LessonPlayer() {
             ) : null}
           </div>
         </div>
-        {askOpen && lc && <AskPanel key={lc.key} lc={lc} concept={concept} answer={result?.answer} onClose={() => setAskOpen(false)} />}
+        {askOpen && lc && <AskPanel key={lc.key} lc={lc} concept={concept} discussion={discussion} draft={answer} feedback={again?.text} onClose={() => setAskOpen(false)} />}
       </div>
 
+      <Modal open={history} onClose={() => showHistory(false)} title="Earlier steps" wide>
+        <p className="mb-3 text-sm text-dim">Your current answer stays in place.</p>
+        {run.cards.slice(0,index).map((past,i) => {
+          if (past.verification) return null;
+          const r = run.results[past.key];
+          const c = past.card;
+          return <details key={past.key} className="mb-2 rounded-xl border border-line p-4" open={i === index-1}>
+            <summary className="cursor-pointer font-bold">{i+1} · {c.type === "teach" ? c.title || "Explanation" : c.type === "recap" ? "Summary" : r?.correct ? "Correct" : "Practice"}</summary>
+            <Markdown className="mt-3" text={isQuestion(c) ? c.prompt : c.body}/>
+            {r && <p className="my-2 text-dim">Your answer · {r.answer}</p>}
+            {isQuestion(c) && c.explain && <Markdown text={c.explain} />}
+          </details>;
+        })}
+      </Modal>
       <Modal
         open={quitOpen}
         onClose={() => setQuitOpen(false)}

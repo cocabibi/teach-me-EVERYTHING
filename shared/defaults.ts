@@ -145,6 +145,9 @@ export function normalizeState(raw: Partial<{ model: unknown; sessions: unknown;
     c.prereqs = Array.isArray(c.prereqs) ? c.prereqs.filter((p) => typeof p === "string") : [];
     c.goalIds = Array.isArray(c.goalIds) ? c.goalIds : [];
     c.evidence = Array.isArray(c.evidence) ? c.evidence : [];
+    if (c.studyNote && (typeof c.studyNote.body !== "string" || (c.studyNote.personal != null && typeof c.studyNote.personal !== "string"))) delete c.studyNote;
+    if (c.gap && (![c.gap.prompt,c.gap.answer,c.gap.solution].every((v) => typeof v === "string") || ![0,1].includes(c.gap.streak))) delete c.gap;
+    if (c.diagram && (!Array.isArray(c.diagram) || !c.diagram.every((f) => f && [f.svg, f.text, f.title].every((v) => typeof v === "string")))) delete c.diagram;
     c.misconceptions = Array.isArray(c.misconceptions) ? c.misconceptions.filter((x) => typeof x === "string") : [];
     c.mastery = typeof c.mastery === "number" && Number.isFinite(c.mastery) ? Math.max(0, Math.min(1, c.mastery)) : 0;
     c.status = (["unknown", "learning", "shaky", "mastered"] as const).includes(c.status) ? c.status : "unknown";
@@ -158,6 +161,7 @@ export function normalizeState(raw: Partial<{ model: unknown; sessions: unknown;
     }
     g.id = g.id || id;
     g.title = typeof g.title === "string" && g.title.trim() ? g.title : "Untitled goal";
+    if (g.tests) g.tests = Array.isArray(g.tests) ? g.tests.filter((t) => t && Number.isFinite(t.at) && t.total > 0 && t.correct >= 0 && Array.isArray(t.ids) && Array.isArray(t.missed)).slice(-30) : [];
     g.conceptIds = (Array.isArray(g.conceptIds) ? g.conceptIds : []).filter((c) => typeof c === "string" && model.concepts[c]);
     g.plan = (Array.isArray(g.plan) ? g.plan : []).filter((c) => typeof c === "string" && model.concepts[c]);
     // Every concept of the goal is somewhere on the path.
