@@ -1,8 +1,14 @@
 # Teach Me EVERYTHING
 
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/6rgp7zz4wrc)
+
+Teach Me is free. If it helps you learn, you can [buy me a coffee](https://buymeacoffee.com/6rgp7zz4wrc).
+
+
 # A Little Bit About This Project
 
-I have always been interested in learning new things, but never had the willpower to truly carry out those interests into now due to technology changing how people think and view the world.
+I as a student, have always been interested in learning new things, but never had the willpower to truly reach out into those interests due to technology changing how people think and view the world.
 So i created this!
 It is a fun way to learn anything, just connect your agentic tool, and now you are stimulated enough to truly have fun learning!
 
@@ -14,10 +20,6 @@ An adaptive learning partner for Windows, macOS and Linux. Tell it a goal, and i
 **Download** the latest from [Releases](https://github.com/cocabibi/axiom-releases/releases): `Teach-Me-Setup-*.exe` for Windows, `Teach-Me-*-mac.dmg` for macOS, `Teach-Me-*.AppImage` or `.deb` for Linux. Windows and Linux copies update themselves.
 
 > First launch: Windows may say "Windows protected your PC" (click **More info → Run anyway**), and macOS may say the app is from an unidentified developer (right-click → **Open**). That's because the app isn't code-signed yet, not because anything is wrong.
-
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/6rgp7zz4wrc)
-
-Teach Me is free. If it helps you learn, you can [buy me a coffee](https://buymeacoffee.com/6rgp7zz4wrc).
 
 ## Highlights
 
