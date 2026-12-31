@@ -145,6 +145,10 @@ export function normalizeState(raw: Partial<{ model: unknown; sessions: unknown;
     c.prereqs = Array.isArray(c.prereqs) ? c.prereqs.filter((p) => typeof p === "string") : [];
     c.goalIds = Array.isArray(c.goalIds) ? c.goalIds : [];
     c.evidence = Array.isArray(c.evidence) ? c.evidence : [];
+    if (c.whiteboard && (!Array.isArray(c.whiteboard) || c.whiteboard.length > 4 || !c.whiteboard.every(line =>
+      line && typeof line.text === "string" && typeof line.cue === "string" && line.text.length <= 180 && line.cue.length <= 100
+    ))) delete c.whiteboard;
+    if (c.recall && (![c.recall.at, c.recall.due, c.recall.streak].every(Number.isFinite) || typeof c.recall.signature !== "string")) delete c.recall;
     if (c.taught) c.taught = Array.isArray(c.taught) ? c.taught.filter((t) => t && typeof t.body === "string" && typeof t.key === "string" && Number.isFinite(t.at)).slice(-24) : [];
     if (c.followUps) c.followUps = Array.isArray(c.followUps) ? c.followUps.filter((t) => t && typeof t.question === "string" && typeof t.reply === "string").slice(-6) : [];
     if (c.studyNote && (typeof c.studyNote.body !== "string" || (c.studyNote.personal != null && typeof c.studyNote.personal !== "string"))) delete c.studyNote;

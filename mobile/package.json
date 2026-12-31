@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "name": "teach-me-ios",
+  "version": "2.4.1",
+  "dependencies": {
+    "@capacitor/cli": "7.6.11",
+    "@capacitor/core": "7.6.11",
+    "@capacitor/ios": "7.6.11"
+  },
+  "overrides": {
+    "tar": "8.2.3"
+  }
+}

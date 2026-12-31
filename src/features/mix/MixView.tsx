@@ -153,7 +153,7 @@ function Round({ goalId, count, calm, restart }: { goalId: string; count: number
           "mix-panel @container min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-[28px] border border-line",
           !calm && (direction === 1 ? "mix-forward" : "mix-back"),
         )}
-        style={{ background: "radial-gradient(ellipse at 100% 0%, " + accent + "1c, transparent 60%), #101013" }}
+        style={{ background: "#101013" }}
         onWheel={(e) => {
           if (Math.abs(e.deltaY) < 18 || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || canScroll(e.currentTarget, e.deltaY)) return;
           const now = performance.now();

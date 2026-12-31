@@ -37,7 +37,10 @@ export interface Chain {
 
 export interface DemoFrame { title: string; text: string; svg: string }
 
+export interface BoardLine { cue: string; text: string }
 export interface Concept {
+  whiteboard?: BoardLine[];
+  recall?: { signature: string; at: number; due: number; streak: number };
   diagram?: DemoFrame[];
   taught?: { key: string; at: number; title?: string; body: string; keyIdea?: string }[];
   followUps?: { at: number; question: string; reply: string }[];

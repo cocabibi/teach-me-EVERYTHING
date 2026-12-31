@@ -17,6 +17,7 @@ import { cleanMessage, cx, timeAgo } from "@/lib/util";
 const SYMBOLS = ["π", "√", "²", "³", "×", "÷", "≤", "≥", "≠", "±", "∞", "θ", "Δ", "∑", "∫", "→", "°", "α", "β", "λ", "μ", "σ"];
 const STARTERS = ["Explain derivatives like I'm smart but new to it", "Quiz me on what I learned this week", "Help me with this worksheet (attach it)", "Why is the sky blue, really?"];
 
+import {portable} from "@/lib/portable";
 export function ChatView() {
   const sessions = useStore((s) => s.data.sessions.sessions);
   const chatId = useStore((s) => s.chatId);
@@ -131,10 +132,10 @@ function NewChat() {
         <div className="mx-auto flex max-w-2xl flex-col items-center px-6 pt-[12vh] text-center">
           <Bot companion={companion} size={88} />
           <div className="mt-5 text-3xl font-extrabold tracking-tight">What's on your mind?</div>
-          <div className="mt-2 text-dim">Ask {companion.name} anything. Attach a worksheet, notes, or a photo of a problem.</div>
-          <Button variant="soft" className="mt-5" onClick={talk}>
+          <div className="mt-2 text-dim">Ask {companion.name} anything. {portable?"Paste a question or describe the step you’re stuck on.":"Attach a worksheet, notes, or a photo of a problem."}</div>
+          {!portable&&<Button variant="soft" className="mt-5" onClick={talk}>
             <AudioLines size={16} /> Talk out loud instead
-          </Button>
+          </Button>}
           <div className="mt-8 grid w-full gap-2 sm:grid-cols-2">
             {STARTERS.map((s) => (
               <button key={s} onClick={() => void start(s, [])} className="rounded-2xl border border-line bg-card px-4 py-3 text-left text-sm text-dim transition-colors hover:bg-card-2 hover:text-ink">
@@ -188,9 +189,9 @@ function Conversation({ session }: { session: Session }) {
         <MessageSquare size={16} className="shrink-0 text-mute" />
         <div className="min-w-0 flex-1 truncate font-semibold">{session.title}</div>
         {goal && <span className="hidden shrink-0 truncate rounded-full border border-line px-2.5 py-0.5 text-xs text-dim sm:inline">{goal.emoji} {goal.title}</span>}
-        <Button size="sm" variant="ghost" onClick={() => setTalking(true)} title={`Talk with ${companion.name} out loud`}>
+        {!portable&&<Button size="sm" variant="ghost" onClick={() => setTalking(true)} title={`Talk with ${companion.name} out loud`}>
           <AudioLines size={15} /> Talk
-        </Button>
+        </Button>}
       </div>
       {talking && (
         <Suspense fallback={null}>
@@ -506,14 +507,15 @@ export function Composer({ onSend, busy, onStop }: { onSend: (text: string, atts
               e.target.value = "";
             }}
           />
-          <IconButton label="Attach files" onClick={() => fileRef.current?.click()}>
+          {!portable&&<IconButton label="Attach files" onClick={() => fileRef.current?.click()}>
             <Paperclip size={18} />
-          </IconButton>
+          </IconButton>}
           <IconButton label="Math symbols" active={symbols} onClick={() => setSymbols(!symbols)}>
             <Sigma size={18} />
           </IconButton>
           <textarea
             ref={ref}
+            dir="auto"
             rows={1}
             className="min-h-[40px] flex-1 resize-none bg-transparent px-2 py-2 text-[15px] leading-relaxed outline-none placeholder:text-mute"
             placeholder={`Message ${companion.name}…`}

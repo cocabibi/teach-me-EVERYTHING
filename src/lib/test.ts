@@ -2,6 +2,7 @@ import type { Concept } from "@shared/types";
 import { TEST_PROMPT } from "@shared/prompts";
 import { askJson } from "./ai";
 import { normalizeCard, toLessonCard, verifyCard, type LessonCard } from "./lesson";
+import { starter, sampleQuestions } from "./starter";
 import { shuffle } from "./util";
 
 export function testSlots(concepts: Concept[]) {
@@ -21,6 +22,7 @@ const signature = (s: string) => s.toLowerCase().replace(/[\s$*.,?!]/g, "");
 
 export async function generateTest(concepts: Concept[], title: string, signal: AbortSignal, followUp = false) {
   const slots = followUp ? concepts : testSlots(concepts);
+  if(concepts.every(starter))return shuffle(concepts.flatMap(c=>sampleQuestions(c,slots.filter(x=>x.id===c.id).length).map(q=>toLessonCard(q,c.id))));
   const accepted: LessonCard[] = [];
   const used = new Set(concepts.flatMap((c) => (c.chains ?? []).map((q) => signature(q.prompt))));
   let missing = slots;

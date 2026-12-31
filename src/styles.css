@@ -165,7 +165,7 @@ button:disabled {
 }
 
 .shimmer {
-  background: linear-gradient(90deg, #141416 0px, #222226 120px, #141416 240px);
+  background: #18181b;
   background-size: 800px 100%;
   animation: shimmer 1.4s linear infinite;
 }
@@ -182,7 +182,7 @@ button:disabled {
 .dot-bounce span:nth-child(3) { animation-delay: 0.3s; }
 
 .glow-top {
-  background: radial-gradient(1200px 380px at 50% -120px, rgb(124 92 255 / 0.16), transparent 70%);
+  background: #000;
 }
 
 /* Markdown */
@@ -288,7 +288,7 @@ input[type="range"].slim:focus-visible::-webkit-slider-thumb {
 }
 
 .note-board {
-  background: radial-gradient(#ffffff14 1px, transparent 1.2px) 0 0 / 18px 18px, #09090b;
+  background: #09090b;
 }
 .paper-note {
   color: #1d212a;
@@ -355,4 +355,42 @@ input[type="range"].slim:focus-visible::-webkit-slider-thumb {
   #learn-scroll #path-current { margin-top:10px; }
   #learn-scroll #path-current > div:first-child { display:none; }
   #learn-scroll .path-offset > div > div:last-child { margin-top: 8px; }
+}
+
+.phone { --safe-top: env(safe-area-inset-top,0px); --safe-bottom: env(safe-area-inset-bottom,0px); }
+.phone body, .phone .fixed.inset-0 {
+  box-sizing:border-box;
+  padding-top:var(--safe-top);
+  padding-bottom:var(--safe-bottom);
+  padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px);
+}
+.phone body { height: 100dvh; }
+.phone .app-modal { padding: max(.5rem,var(--safe-top)) max(.5rem,env(safe-area-inset-right)) max(.5rem,var(--safe-bottom)) max(.5rem,env(safe-area-inset-left)) !important; }
+.phone input,.phone textarea,.phone select { font-size:16px; }
+.phone [data-calc] { width:100%; max-width:420px; margin:auto; height:100%; }
+.phone :is(.workspace-panels,.lesson-panels,[data-test-root] > .flex):has([data-calc]) > [data-calc] ~ div { display:none; }
+.phone [data-lesson-root]:has([data-tutor]) [data-calc] ~ div { display:block; }
+.phone [data-lesson-root]:has([data-tutor]) .lesson-panels > div { display:none!important; }
+.phone [data-lesson-root] [data-tutor] { width:100%; }
+.phone [data-instructor] { padding:6px 10px; }
+.phone [data-lesson-root] .drag { gap:4px; padding-inline:4px; }
+.phone .paper-note button { min-height:36px; }
+.phone .note-board .sticky { position:static; }
+.phone .app-modal [role=dialog] > div { padding-inline: 14px; }
+.phone [data-lesson-root] input { min-width:0; }
+.phone [data-lesson-root] .drag span { white-space:nowrap; }
+.phone [data-lesson-root] .drag > div { gap:4px; }
+.phone .mix-view { overflow-y:auto; }
+.phone .mix-panel { min-height:200px; }
+.phone [data-calc] > div:first-child { justify-content:space-between; }
+.phone [data-calc] button { touch-action:manipulation; }
+@media (max-width: 480px){
+ .phone .note-board select { max-width:100%; }
+ .phone [data-read-root] .btn3d { white-space:normal; overflow-wrap:anywhere; }
+ .phone .mix-view .mix-panel > div { padding:1rem; }
+ .phone .mix-view .mix-panel .grid:has(.btn3d) { grid-template-columns:repeat(auto-fit,minmax(84px,1fr)); }
+ .phone .mix-view .mix-panel button { overflow-wrap:anywhere; }
+ .phone [data-read-root] h1 { font-size:1.5rem; }
+ .phone .mix-view h2 { font-size:1.25rem; }
+ .phone .mix-view .mix-panel .my-8 {margin-block:1rem;}
 }

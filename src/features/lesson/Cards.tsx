@@ -132,7 +132,7 @@ export function InputCard({ lc, answer, setAnswer, checked, hideHint }: CardUIPr
           onChange={(e) => setAnswer(e.target.value)}
           placeholder={c.numeric ? "Type a number or expression" : "Type your answer"}
           disabled={checked}
-          aria-label="Your answer"
+          aria-label="Your answer" dir="auto"
           autoComplete="off"
           spellCheck={false}
         />
@@ -249,7 +249,7 @@ export function ExplainCard({ lc, answer, setAnswer, checked }: CardUIProps) {
         onChange={(e) => setAnswer(e.target.value)}
         placeholder="Explain it like you're teaching a friend…"
         disabled={checked}
-        aria-label="Your explanation"
+        aria-label="Your explanation" dir="auto"
       />
       {!checked && (
         <div className="mt-2 flex items-center gap-1.5 text-[13px] text-mute">

@@ -54,7 +54,7 @@ export interface AskOptions {
 
 export async function ask(opts: AskOptions) {
   const p = provider();
-  if (!p?.baseUrl) throw new ApiError(400, "No model is set up yet. Open Settings → Model.");
+  if (!p?.baseUrl) throw new ApiError(400, "Open Settings to connect a model for AI features.");
   const req: ChatRequest = {
     provider: p,
     model: opts.fast && p.fastModel ? p.fastModel : p.model || undefined,

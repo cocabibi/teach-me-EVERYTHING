@@ -44,6 +44,7 @@ interface Store {
   flush: () => Promise<void>;
 }
 
+import {portable} from "./portable";
 const dirty = new Set<Part>();
 let saving: Promise<void> | null = null;
 
@@ -95,6 +96,7 @@ export const useStore = create<Store>((set, get) => ({
     try {
       const raw = await getJson<Partial<AppState>>("/api/state");
       const data = normalizeState(raw);
+      if(portable && !raw.settings?.settings.provider.baseUrl)data.settings.settings.provider.baseUrl="";
       // Statuses written by 1.x used different rules; derive them from the evidence.
       for (const c of Object.values(data.model.concepts)) c.status = statusFor(c);
       // Paths mapped before lessons were ordered by what they build on get fixed here.
@@ -146,7 +148,8 @@ export const useStore = create<Store>((set, get) => ({
     }
     for (const p of parts) dirty.add(p);
     set({ data: next });
-    scheduleSave(get, set);
+    if(portable)void get().flush();
+    else scheduleSave(get, set);
   },
 
   setView(view) {

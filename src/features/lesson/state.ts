@@ -4,6 +4,7 @@ import { generateLesson, generateReview, verifyCard, isQuestion, type LessonCard
 import { generateTest } from "@/lib/test";
 import { errorText, hasModel, isAbort } from "@/lib/ai";
 import { useStore } from "@/lib/store";
+import { starter } from "@/lib/starter";
 import { uid } from "@/lib/util";
 
 interface LessonState {
@@ -53,7 +54,7 @@ export const useLesson = create<LessonState>((set, get) => ({
   masteryBefore: {},
 
   startLesson(conceptId, goalId, kind = "lesson") {
-    if (!needModel()) return;
+    if (!starter(useStore.getState().data.model.concepts[conceptId]) && !needModel()) return;
     const { data } = useStore.getState();
     const concept = data.model.concepts[conceptId];
     if (!concept) return;
@@ -74,7 +75,7 @@ export const useLesson = create<LessonState>((set, get) => ({
     };
     set({ run, ac, masteryBefore: { [conceptId]: concept.mastery } });
     const goal = goalId ? data.model.goals[goalId] : undefined;
-    const check = checker(run.id, data.model.concepts, ac.signal, get);
+    const check = starter(concept) ? (cards: LessonCard[])=>cards : checker(run.id, data.model.concepts, ac.signal, get);
     generateLesson({
       concept,
       goal,
@@ -109,7 +110,7 @@ export const useLesson = create<LessonState>((set, get) => ({
   },
 
   startTest(ids, goalId) {
-    if (!needModel()) return;
+    if (!ids.every(id=>starter(useStore.getState().data.model.concepts[id])) && !needModel()) return;
     const { model, settings } = useStore.getState().data;
     const concepts = [...new Set(ids)].map((id) => model.concepts[id]).filter(Boolean).slice(0, 10);
     if (!concepts.length) return;
@@ -153,7 +154,7 @@ export const useLesson = create<LessonState>((set, get) => ({
   },
 
   startReview(concepts, kind = "review", goalId) {
-    if (!needModel()) return;
+    if (!concepts.every(starter) && !needModel()) return;
     if (!concepts.length) return;
     get().ac?.abort();
     const ac = new AbortController();
@@ -173,7 +174,7 @@ export const useLesson = create<LessonState>((set, get) => ({
       streakDay: data.settings.streak.lastDay,
     };
     set({ run, ac, masteryBefore: Object.fromEntries(pickList.map((c) => [c.id, c.mastery])) });
-    const check = checker(run.id, data.model.concepts, ac.signal, get);
+    const check = pickList.every(starter) ? (cards: LessonCard[])=>cards : checker(run.id, data.model.concepts, ac.signal, get);
     generateReview(pickList, ac.signal, (cards) => {
       if (get().run?.id !== run.id) return;
       get().patch((r) => {

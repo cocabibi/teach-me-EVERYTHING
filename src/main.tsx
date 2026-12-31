@@ -1,6 +1,11 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
+import {portable} from "./lib/portable";
+if(portable){
+ document.documentElement.classList.add("phone");
+ if((location.protocol==="https:" || location.hostname==="127.0.0.1") && "serviceWorker" in navigator)void navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
 import { App } from "./App";
 
 declare global {

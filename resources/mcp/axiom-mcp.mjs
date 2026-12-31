@@ -42358,7 +42358,7 @@ var EMPTY_COMPLETION_RESULT = {
 
 // Keep the bundled SDK above. App-specific tools are maintained separately.
 import { registerStudyTools } from "./study-tools.mjs";
-const server = new McpServer({ name: "teach-me", version: "2.4.0" }, {
+const server = new McpServer({ name: "teach-me", version: "2.4.1" }, {
   instructions: "When teaching the learner, automatically log real learning activity once with log_study_session unless asked not to. Never infer success from showing an explanation. Use all other tools only on explicit learner request. Never prefetch or monitor. Do not retry denied or expired requests."
 });
 registerStudyTools(server, external_exports);

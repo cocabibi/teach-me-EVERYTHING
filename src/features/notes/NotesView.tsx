@@ -7,6 +7,9 @@ import { unitsFor } from "@/lib/learning";
 import { cx } from "@/lib/util";
 import { Button, Empty, Modal, inputCls } from "@/components/ui";
 import { Markdown } from "@/components/Markdown";
+import { Whiteboard } from "./Whiteboard";
+import { recallDue } from "./recall";
+import { Presentation } from "lucide-react";
 import { ExploreButton } from "../explore/Explore";
 import { useLesson } from "../lesson/state";
 
@@ -56,6 +59,7 @@ export function NotesView() {
 
 function Board({ goal }: { goal: Goal }) {
   const model = useStore((s) => s.data.model);
+  const [board, openBoard] = useState<string | null>(null);
   const [query, search] = useState("");
   const [filter, select] = useState("All");
   const [unit, pick] = useState("");
@@ -64,6 +68,8 @@ function Board({ goal }: { goal: Goal }) {
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
   const units = unitsFor(goal, model);
+  const topics = units.flatMap((u) => u.conceptIds.map((id) => model.concepts[id]).filter(Boolean));
+  const due = topics.filter((c) => recallDue(c)).length;
   const groups = units
     .filter((u) => !unit || unit === String(u.index))
     .map((u) => ({
@@ -89,7 +95,7 @@ function Board({ goal }: { goal: Goal }) {
     try {
       const result = await askJson<{ notes: { id: string; body: string }[] }>({
         system:
-          "Write one sticky note per skill for a teenager revising for a test. Use three short Markdown bullets per note. Explain when to use the idea, show one tiny worked example with actual numbers where appropriate and warn about a likely mistake. Check every calculation. Write math inside $ delimiters. Return JSON only with a notes array of objects with id and body strings. Preserve each id exactly.",
+          "Write in the language of each skill. Write one sticky note per skill for a teenager revising for a test. Use three short Markdown bullets per note. Explain when to use the idea, show one tiny worked example with actual numbers where appropriate and warn about a likely mistake. Check every calculation. Write math inside $ delimiters. Return JSON only with a notes array of objects with id and body strings. Preserve each id exactly.",
         messages: [
           { role: "user", content: JSON.stringify({ goal: goal.title, skills: cards.map(({ id, name, summary }) => ({ id, name, summary })) }) },
         ],
@@ -117,7 +123,25 @@ function Board({ goal }: { goal: Goal }) {
 
   return (
     <>
+      {board && model.concepts[board] && <Whiteboard key={board} goal={goal} topic={model.concepts[board]} topics={topics} choose={openBoard} />}
       <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-y border-line-soft bg-black/95 py-3">
+        <Button
+          variant="primary"
+          disabled={!groups.length}
+          onClick={() => {
+            const matches = groups.flatMap((g) => g.cards);
+            const top =
+              matches.find((c) => recallDue(c)) ??
+              matches.find((c) => c.studyNote?.pinned) ??
+              matches.find((c) => c.gap) ??
+              matches.find((c) => c.whiteboard?.length || c.studyNote?.body) ??
+              matches[0];
+            if (top) openBoard(top.id);
+          }}
+        >
+          <Presentation size={17} />
+          Whiteboard{due ? " · " + due + " due" : ""}
+        </Button>
         <label className="relative min-w-40 flex-1">
           <Search className="absolute left-3 top-3 text-dim" size={16} />
           <input
@@ -193,7 +217,14 @@ function Board({ goal }: { goal: Goal }) {
             </header>
             <div className="grid items-start gap-5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,275px),1fr))]">
               {u.cards.map((c, i) => (
-                <Note key={c.id + cover} c={c} color={papers[(u.index + i) % papers.length]} cover={cover} goal={goal} />
+                <Note
+                  showBoard={() => openBoard(c.id)}
+                  key={c.id + cover}
+                  c={c}
+                  color={papers[(u.index + i) % papers.length]}
+                  cover={cover}
+                  goal={goal}
+                />
               ))}
             </div>
           </section>
@@ -203,7 +234,7 @@ function Board({ goal }: { goal: Goal }) {
   );
 }
 
-function Note({ c, color, cover, goal }: { c: Concept; color: string; cover: boolean; goal: Goal }) {
+function Note({ c, color, cover, goal, showBoard }: { showBoard: () => void; c: Concept; color: string; cover: boolean; goal: Goal }) {
   const [hidden, setHidden] = useState(cover);
   const [editing, edit] = useState(false);
   const [draft, setDraft] = useState("");
@@ -219,6 +250,9 @@ function Note({ c, color, cover, goal }: { c: Concept; color: string; cover: boo
     <article className="paper-note flex min-h-56 min-w-0 flex-col rounded-md p-5" style={{ background: color }}>
       <div className="mb-3 flex items-start gap-2">
         <h3 className="min-w-0 flex-1 text-lg font-extrabold leading-tight tracking-tight">{c.name}</h3>
+        <button className="rounded p-1 hover:bg-black/10" title="Open whiteboard" aria-label={"Whiteboard for " + c.name} onClick={showBoard}>
+          <Presentation size={17} />
+        </button>
         <button
           aria-label={(note?.pinned ? "Unpin " : "Pin ") + c.name}
           onClick={() => update({ pinned: !note?.pinned })}
@@ -252,10 +286,15 @@ function Note({ c, color, cover, goal }: { c: Concept; color: string; cover: boo
           {!!c.taught?.length && (
             <details className="mt-3 rounded-lg bg-white/40 p-3 text-sm">
               <summary className="cursor-pointer font-bold">Past explanations</summary>
-              {c.taught.slice().reverse().map(t => <div key={t.key} className="mt-3">
-                <strong>{t.title || new Date(t.at).toLocaleDateString()}</strong>
-                <Markdown text={t.body} />
-              </div>)}
+              {c.taught
+                .slice()
+                .reverse()
+                .map((t) => (
+                  <div key={t.key} className="mt-3">
+                    <strong>{t.title || new Date(t.at).toLocaleDateString()}</strong>
+                    <Markdown text={t.body} />
+                  </div>
+                ))}
             </details>
           )}
           {c.gap && (

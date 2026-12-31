@@ -5,6 +5,7 @@ import { useStore } from "@/lib/store";
 import { IconButton, Segmented } from "@/components/ui";
 import { cx } from "@/lib/util";
 
+import {portable} from "@/lib/portable";
 type Mode = "sci" | "ti84";
 
 const KEYS: Array<{ k: string; label?: string; insert?: string; tone?: "op" | "fn" | "eq" | "clr" }> = [
@@ -158,7 +159,7 @@ function Scientific() {
 
 export function CalculatorPanel({onClose}: {onClose?:()=>void} = {}) {
   const set = useStore((s) => s.set);
-  const [mode, setMode] = useState<Mode>(() => (localStorage.getItem("axiom.calc.mode") as Mode) || "sci");
+  const [mode, setMode] = useState<Mode>(() => portable?"sci":(localStorage.getItem("axiom.calc.mode") as Mode) || "sci");
   useEffect(() => {
     try {
       localStorage.setItem("axiom.calc.mode", mode);
@@ -169,14 +170,14 @@ export function CalculatorPanel({onClose}: {onClose?:()=>void} = {}) {
   return (
     <aside data-calc className={cx("flex shrink-0 flex-col overflow-y-auto border-r border-line-soft bg-side animate-fade", mode === "ti84" ? "w-[380px]" : "w-[320px]")}>
       <div className="flex items-center gap-2 border-b border-line-soft px-3 py-2">
-        <Segmented
+        {portable?<strong>Scientific calculator</strong>:<Segmented
           value={mode}
           onChange={setMode}
           options={[
             { value: "sci", label: "Scientific" },
             { value: "ti84", label: "TI-84" },
           ]}
-        />
+        />}
         <div className="flex-1" />
         <IconButton label="Close calculator" onClick={onClose ?? (() => set({ calcOpen: false }))}>
           <X size={17} />

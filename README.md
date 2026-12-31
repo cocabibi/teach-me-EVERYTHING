@@ -21,6 +21,20 @@ An adaptive learning partner for Windows, macOS and Linux. Tell it a goal, and i
 
 > First launch: Windows may say "Windows protected your PC" (click **More info → Run anyway**), and macOS may say the app is from an unidentified developer (right-click → **Open**). That's because the app isn't code-signed yet, not because anything is wrong.
 
+## iPhone
+
+[Open Teach Me on iPhone](https://cocabibi.github.io/teach-me-EVERYTHING/) in Safari. Choose **Share → Add to Home Screen**, turn on **Open as Web App** if shown, and tap **Add**. Open the new icon while online once so the study files can finish downloading.
+
+For a native iPhone build, the [release assets](https://github.com/cocabibi/teach-me-EVERYTHING/releases/latest) include an unsigned arm64 IPA for iOS 17 or newer. It needs personal signing. Windows users can follow the [AltStore Classic setup instructions](https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows) and import the IPA from Files in AltStore. Free personal signing expires after seven days unless refreshed. There is no App Store listing.
+
+Start with the offline counting course. The phone keeps its own progress. It does not copy desktop logins, files or study history. AI features require a trusted HTTPS chat completions endpoint that allows browser requests. Enter it in Settings. The optional bearer token stays in memory for this session. MCP, desktop sign-in, file uploads and the TI-84 emulator are desktop features.
+
+Build the phone site with **npm run build:phone** after installing the root dependencies. For native development, install dependencies in **mobile**, run **npx cap sync ios** there and open **mobile/ios/App/App.xcodeproj** on a Mac. The iPhone workflow builds the unsigned package on a macOS runner.
+
+## Important notes
+
+Open **Notes → Whiteboard**. Pinned topics and due reviews come first. Each topic can show up to four lines. Edit them yourself or review an AI draft before saving. Pick **Type to remember** to follow the faint text, then try it without the guide. Showing a line schedules another round sooner. Recall is separate from math grades.
+
 ## Studying in 2.4
 
 On **Learn**, choose **What do you already know?** to set a starting point for that goal. Choose your experience, preferred explanation level and learning setting. Describe where you get stuck, or pick a prerequisite to revisit when available. You can change this later under **Edit my starting point**. The tutor uses recent work and these preferences. A self-rating never awards mastery.

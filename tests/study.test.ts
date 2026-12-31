@@ -204,3 +204,57 @@ describe("agent observations", () => {
     },
   );
 });
+
+const { keyboardLine, drillProgress, boardLines, recordRecall, recallDue } = await import("../src/features/notes/recall");
+const { addSample, sample, sampleQuestions, problem } = await import("../src/lib/starter");
+describe("whiteboard practice", () => {
+  it.each([
+    ["学习需要练习。", "学习需要练习"],
+    ["٣ + ٢ = ٥", "٣+٢=٥"],
+    ["Café", "cafe\u0301"],
+    ["مرحبا بالعالم", "مرحبا بالعالم"],
+    ["人数 ＝ ３", "人数=3"],
+    [" x² ", "x^2"],
+  ])("accepts Unicode and flexible typing for %s", (target, typed) => expect(drillProgress(target, typed).correct).toBe(true));
+  it("keeps decimal places and math signs", () => {
+    expect(drillProgress("0.25", "025").correct).toBe(false);
+    expect(drillProgress("5!", "5").correct).toBe(false);
+    expect(drillProgress("-3", "3").correct).toBe(false);
+    expect(keyboardLine("- $4 \\times 3 = 12$.")).toBe("4 * 3 = 12.");
+  });
+  it("keeps grapheme clusters intact and distinguishes a missing character", () => {
+    expect(drillProgress("你好", "你")).toEqual({ end: 1, correct: false, mismatch: false });
+    expect(drillProgress("学好", "学对").mismatch).toBe(true);
+    expect(drillProgress("e\u0301cole", "é").end).toBe(2);
+  });
+  it("keeps drill history separate from grades and only spaces independent recall", () => {
+    const c = skill("a");
+    c.studyNote = { body: "要练习。" };
+    const lines = boardLines(c);
+    recordRecall(c, lines, false, 0);
+    expect(recallDue(c, 600000)).toBe(true);
+    recordRecall(c, lines, true, 600000);
+    recordRecall(c, lines, true, 600001);
+    expect(c.recall?.streak).toBe(1);
+    expect(c.evidence).toHaveLength(0);
+    expect(c.mastery).toBe(0);
+    c.studyNote.body = "A new idea";
+    expect(recallDue(c, 999999999)).toBe(false);
+  });
+});
+describe("offline starter course", () => {
+  it("creates five skills and different pairs of questions without a provider", () => {
+    const m = normalizeState({}).model;
+    addSample(m);
+    addSample(m);
+    expect(m.goals[sample].conceptIds).toHaveLength(5);
+    for (const id of m.goals[sample].conceptIds) {
+      const [a, b] = sampleQuestions(m.concepts[id], 2);
+      expect(a.prompt).not.toEqual(b.prompt);
+      expect(localGrade(a, a.answer)).toEqual({ correct: true });
+    }
+  });
+  it("checks every answer for four people and three choices", () => {
+    expect([0, 1, 2, 3, 4].map((i) => problem(i, 4, 3).answer)).toEqual(["12", "12", "6", "24", "16"]);
+  });
+});

@@ -1,5 +1,6 @@
 import type { ChatRequest, StreamEvent } from "@shared/types";
 
+import {portable,loadPhone,savePhone,chatOnPhone} from "./portable";
 const H = { "x-axiom": "1" };
 
 export class ApiError extends Error {
@@ -25,11 +26,20 @@ async function check(res: Response) {
 }
 
 export async function getJson<T>(url: string): Promise<T> {
+  if(portable){
+    if(url==="/api/state")return loadPhone() as T;
+    if(url.startsWith("/api/voice"))return {available:false} as T;
+    throw Error("This feature requires Teach Me desktop.");
+  }
   const res = await check(await fetch(url, { headers: H, cache: "no-store" }));
   return res.json() as Promise<T>;
 }
 
 export async function sendJson<T>(url: string, method: string, body: unknown, opts: { keepalive?: boolean } = {}): Promise<T> {
+  if(portable){
+    if(url==="/api/state"){savePhone(body as Parameters<typeof savePhone>[0]);return {ok:true} as T;}
+    throw Error("This feature requires Teach Me desktop.");
+  }
   const res = await check(
     await fetch(url, {
       method,
@@ -42,6 +52,7 @@ export async function sendJson<T>(url: string, method: string, body: unknown, op
 }
 
 export async function uploadFile(file: Blob, mime: string): Promise<{ id: string; mime: string; size: number }> {
+  if(portable)throw Error("Copy text into the message instead. File attachments require desktop.");
   const res = await check(await fetch("/api/files", { method: "POST", headers: { ...H, "content-type": mime }, body: file }));
   return res.json();
 }
@@ -57,6 +68,11 @@ export async function streamChat(
   handlers: { onDelta?: (t: string, full: string) => void; onReasoning?: (t: string) => void; onNotice?: (t: string) => void },
   signal?: AbortSignal,
 ): Promise<{ text: string; reasoning: string; aborted: boolean }> {
+  if(portable){
+    const text=await chatOnPhone(req,signal);
+    handlers.onDelta?.(text,text);
+    return {text,reasoning:"",aborted:false};
+  }
   let res: Response;
   try {
     res = await fetch("/api/chat", { method: "POST", headers: { ...H, "content-type": "application/json" }, body: JSON.stringify(req), signal });

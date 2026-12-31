@@ -84,14 +84,6 @@ export function Cell() {
       </p>
       <svg viewBox="0 0 600 348" className="mx-auto block w-full max-w-[660px]" aria-label="Simplified animal cell">
         <defs>
-          <radialGradient id={id + "body"}>
-            <stop stopColor="#1e5c71" />
-            <stop offset="1" stopColor="#092635" />
-          </radialGradient>
-          <radialGradient id={id + "core"} cx=".3" cy=".3" r=".85">
-            <stop stopColor="#aa84ef" />
-            <stop offset="1" stopColor="#402478" />
-          </radialGradient>
           <g id={id + "mito"}>
             <path d="M-47 0 Q-42 -27 -12 -21 C14 -15 27 -36 43 -13 S22 26 -3 17 Q-51 27 -47 0" fill="#af5531" stroke="#ffb56c" strokeWidth="4" />
             <path d="M-40 3 Q-33 -25 -26 0 T-12 -3 T2 1 T16 -5 T31 -5 L37 -9" stroke="#ffcf8b" strokeWidth="4" fill="none" />
@@ -99,7 +91,7 @@ export function Cell() {
         </defs>
         <path
           d="M62 146C95 43 232 13 341 32 S553 78 551 178 S446 330 327 314 S178 350 97 283 Q25 224 62 146Z"
-          fill={"url(#" + id + "body)"}
+          fill="#103b4c"
           stroke="#5edec9"
           strokeWidth="8"
         />
@@ -123,7 +115,7 @@ export function Cell() {
         <use href={"#" + id + "mito"} transform="translate(159 260) rotate(22)" />
         <use href={"#" + id + "mito"} transform="translate(433 89) rotate(28) scale(.82)" />
         <use href={"#" + id + "mito"} transform="translate(126 142) rotate(-50) scale(.73)" />
-        <circle cx="235" cy="166" r="73" fill={"url(#" + id + "core)"} stroke="#ab88ff" strokeWidth="5" />
+        <circle cx="235" cy="166" r="73" fill="#6942af" stroke="#ab88ff" strokeWidth="5" />
         <circle cx="235" cy="166" r="73" fill="none" stroke="#382864" strokeDasharray="5 24" strokeWidth="7" />
         {[0, 60, 120, 180, 240, 300].map((r) => (
           <path

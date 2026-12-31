@@ -212,7 +212,7 @@ export const Markdown = memo(function Markdown({ text, className, inline }: { te
     </ReactMarkdown>
   );
   if (inline) return <span className={cx("prose-ax option-text", className)}>{md}</span>;
-  return <div className={cx("prose-ax", className)}>{md}</div>;
+  return <div dir="auto" className={cx("prose-ax", className)}>{md}</div>;
 });
 
 export function MathText({ text, className }: { text: string; className?: string }): ReactNode {

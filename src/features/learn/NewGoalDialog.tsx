@@ -7,6 +7,7 @@ import { createGoal, continueMapping, type MapProgress } from "@/lib/goals";
 import { errorText, hasModel, isAbort } from "@/lib/ai";
 import { attach, FILE_ACCEPT, isAttachable } from "@/lib/attachments";
 import type { Attachment } from "@shared/types";
+import {portable} from "@/lib/portable";
 import { useLesson } from "@/features/lesson/state";
 
 const IDEAS = ["Ace AP Calculus BC", "Understand how neural networks learn", "Learn Python from zero", "Get good at chess openings", "Pass the SAT math section", "Understand rocket propulsion"];
@@ -156,7 +157,7 @@ export function NewGoalDialog({ open, onClose, initial = "", onCreated }: { open
             maxLength={2000}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
                 e.preventDefault();
                 void go();
               }
@@ -193,9 +194,9 @@ export function NewGoalDialog({ open, onClose, initial = "", onCreated }: { open
           {error && <div className="rounded-2xl border border-bad/40 bg-bad/10 px-4 py-3 text-sm text-bad">{error}</div>}
           <div className="flex items-center gap-2 pt-1">
             <input ref={fileRef} type="file" multiple accept={FILE_ACCEPT} className="hidden" onChange={(e) => e.target.files && void addFiles(e.target.files)} />
-            <Button variant="ghost" onClick={() => fileRef.current?.click()} disabled={reading}>
+            {!portable&&<Button variant="ghost" onClick={() => fileRef.current?.click()} disabled={reading}>
               <Paperclip size={16} /> {reading ? "Reading…" : "Attach notes"}
-            </Button>
+            </Button>}
             <div className="flex-1" />
             <Button variant="primary" size="lg" onClick={() => void go()} disabled={!text.trim() || reading}>
               Build my path

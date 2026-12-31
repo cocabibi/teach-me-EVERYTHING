@@ -5,7 +5,8 @@ import path from "node:path";
 
 const API = process.env.AXIOM_API ?? "http://127.0.0.1:4320";
 
-export default defineConfig({
+export default defineConfig(({mode})=>({
+  publicDir:mode==="mobile"?false:"public",
   plugins: [react(), tailwind()],
   resolve: {
     alias: {
@@ -27,4 +28,4 @@ export default defineConfig({
     chunkSizeWarningLimit: 4000,
     sourcemap: false,
   },
-});
+}));

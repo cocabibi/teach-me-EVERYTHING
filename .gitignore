@@ -2,6 +2,10 @@ node_modules/
 dist/
 dist-server/
 release/
+mobile/www/
+mobile/build/
+mobile/ios/App/App/Assets.xcassets/Splash.imageset/
+*.ipa
 .dev-data/
 *.exe
 *.log

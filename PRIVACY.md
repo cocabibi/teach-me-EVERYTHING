@@ -10,6 +10,10 @@ Your goals, concepts, progress, chats, settings and attached files are saved on 
 
 The optional starting point, recent explanations, tutor follow-ups, diagrams and notes are saved with your study data. Relevant history and your starting point can accompany a request to your chosen AI provider. Sync includes your study data when enabled.
 
+## iPhone and Home Screen app
+
+The phone build stores study data in local web storage on that device. Removing the app or clearing site data can lose this progress. The hosted version requests the app files from GitHub Pages. It caches them for offline use. It does not upload your study data to the repository. If you configure an AI gateway, study requests go to that endpoint with your optional session token. The endpoint and model name persist locally. The token is kept in memory until disconnection or reload.
+
 ## Connected assistants
 
 If you configure a local MCP client, it can submit study observations while Teach Me is open. Turn this off under Settings → Learning → Automatic study history. Requests to read your learning data or change your materials require approval in the app. Review the request before sharing information with the connected assistant and its provider.

@@ -34,6 +34,10 @@ const LEVELS = [
  * First launch: a short, friendly setup in the style of Duolingo. The bot asks
  * one question per screen, then a quick tour shows where everything is.
  */
+import {addSample,sample} from "@/lib/starter";
+import {portable} from "@/lib/portable";
+import {useLesson} from "../lesson/state";
+
 export function Onboarding() {
   const companion = useStore((s) => s.data.settings.settings.companion);
   const mutate = useStore((s) => s.mutate);
@@ -46,6 +50,18 @@ export function Onboarding() {
   const back = () => setStep(STEPS[Math.max(0, i - 1)]);
   const subject = topic.trim() || "this";
 
+  const quick=(demo:boolean)=>{
+    mutate(["model","settings"],d=>{
+      d.settings.settings.onboarded=true;
+      d.settings.settings.toured=true;
+      if(demo)addSample(d.model);
+    });
+    const s=useStore.getState();
+    if(demo){
+      s.set({goalId:sample});s.setView("learn");
+      useLesson.getState().startLesson(s.data.model.goals[sample].conceptIds[0],sample);
+    } else s.setView("settings");
+  };
   const finish = () => {
     const t = topic.trim();
     const w = WHY.find((x) => x.id === why);
@@ -95,12 +111,11 @@ export function Onboarding() {
         <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col px-6 pb-10">
           {step === "welcome" && (
             <div className="flex flex-1 flex-col items-center justify-center text-center animate-rise">
-              <Bot companion={companion} size={150} mood="happy" />
-              <h1 className="mt-8 text-4xl font-extrabold tracking-tight sm:text-5xl">Hi, I'm {companion.name}!</h1>
-              <p className="mt-4 max-w-md text-lg text-dim">I'll help you learn anything, a few minutes a day. I build your path, teach the way that works for you, and make it stick.</p>
-              <Button variant="primary" size="xl" className="mt-10 w-full max-w-xs" onClick={next}>
-                Get started
-              </Button>
+              <h1 className="text-4xl font-extrabold tracking-tight">Teach Me</h1>
+              <p className="mt-3 max-w-xs text-dim">Try a short lesson on counting choices. No account needed.</p>
+              <Button variant="accent" size="xl" className="mt-7 w-full max-w-xs" onClick={()=>quick(true)}>Start learning</Button>
+              <Button variant="ghost" className="mt-2" onClick={()=>quick(false)}>Connect my AI</Button>
+              {!portable&&<button className="mt-2 text-sm text-dim hover:underline" onClick={next}>Personalize first</button>}
             </div>
           )}
 
@@ -134,7 +149,7 @@ export function Onboarding() {
                       value={topic}
                       maxLength={120}
                       onChange={(e) => setTopic(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && next()}
+                      onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && next()}
                       aria-label="What do you want to learn?"
                     />
                     <div className="flex flex-wrap gap-2">

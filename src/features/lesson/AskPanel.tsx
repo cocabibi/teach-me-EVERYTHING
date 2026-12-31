@@ -173,11 +173,11 @@ export function AskPanel({ initialQuestion, lc, concept, discussion, draft, feed
             ref={inputRef}
             rows={1}
             className="max-h-32 min-h-[36px] min-w-0 flex-1 resize-none bg-transparent px-2 py-1.5 text-[15px] outline-none placeholder:text-mute"
-            placeholder="Ask a question…"
+            dir="auto" placeholder="Ask a question…"
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
                 e.preventDefault();
                 e.stopPropagation();
                 void send(text);

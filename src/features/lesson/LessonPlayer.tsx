@@ -1,5 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { History, X, Flame, RefreshCw, Sparkles, Zap, Flag, Volume2, VolumeX, Calculator, Settings as SettingsIcon } from "lucide-react";
+import {portable} from "@/lib/portable";
+import {PhoneSettings} from "@/components/Phone";
 import { InstructorBar } from "@/components/InstructorBar";
 import { rememberTeaching } from "@/lib/teachingHistory";
 import { useLesson } from "./state";
@@ -240,7 +242,7 @@ export function LessonPlayer() {
   // Keyboard: 1-6 pick, Enter checks/continues, Esc closes panels.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (test || summary || quitOpen || e.repeat || document.querySelector('[role="dialog"]')) return;
+      if (e.isComposing || e.keyCode === 229 || test || summary || quitOpen || e.repeat || document.querySelector('[role="dialog"]')) return;
       const t = e.target as HTMLElement;
       if (settingsOpen) {
         if (e.key === "Escape") setSettingsOpen(false);
@@ -382,7 +384,7 @@ export function LessonPlayer() {
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1">
+      <div className="lesson-panels flex min-h-0 flex-1">
         {calcOpen && (
           <Suspense fallback={null}>
             <CalculatorPanel />
@@ -622,7 +624,7 @@ export function LessonPlayer() {
             </div>
             <div className="min-h-0 flex-1">
               <Suspense fallback={null}>
-                <SettingsView />
+                {portable?<PhoneSettings inside/>:<SettingsView />}
               </Suspense>
             </div>
           </div>

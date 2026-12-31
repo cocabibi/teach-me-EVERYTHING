@@ -5,6 +5,7 @@ import { completeArrayItems, partialStringField } from "@shared/json";
 import { SOLVE_PROMPT, REVIEW_PROMPT, REPAIR_PROMPT, VERIFY_PROMPT, WALKTHROUGH_PROMPT } from "@shared/prompts";
 import { tryNumber } from "@shared/mathexpr";
 import { comesBefore, comesLater } from "@shared/path";
+import { starter, sampleLesson, sampleQuestions } from "./starter";
 import { teachingPlan, foundations } from "./adaptation";
 import { teachingHistory } from "./teachingHistory";
 import { ask, askJson, learnerContext, prompt, styleInstructions } from "./ai";
@@ -257,6 +258,11 @@ export async function generateLesson(args: {
   const { data } = useStore.getState();
   const settings = data.settings.settings;
   const style = chooseStyle(data.model.learner, args.concept.kind);
+  if(starter(args.concept)){
+    const cards=sampleLesson(args.concept).map(card=>toLessonCard(card,args.concept.id));
+    args.onCards(cards,args.concept.name);
+    return {cards,title:args.concept.name,emoji:"",style};
+  }
   const count = CARD_COUNT[settings.lessonLength] ?? 8;
   const system = `${prompt("lesson")}\n\n${learnerContext()}`;
   const warmup = pickWarmup(data.model, args.concept, args.goal);
@@ -311,6 +317,9 @@ export async function generateLesson(args: {
 
 /** One question per due concept, in a single call. */
 export async function generateReview(concepts: Concept[], signal: AbortSignal, onCards: (cards: LessonCard[]) => void) {
+  if(concepts.every(starter)){
+    const cards=concepts.map(c=>toLessonCard(sampleQuestions(c,1)[0],c.id));onCards(cards);return cards;
+  }
   const list = concepts.map((c) => `- ${c.id}: ${c.name}. ${c.summary}${c.gap ? " (ask a different problem on the step they missed in " + c.gap.prompt + ")" : ""}${c.misconceptions.length ? ` (watch for: ${c.misconceptions.slice(-2).join("; ")})` : ""}`).join("\n");
   const system = `${REVIEW_PROMPT}\n\n${learnerContext()}`;
   const ids = new Set(concepts.map((c) => c.id));
@@ -337,7 +346,8 @@ export async function generateReview(concepts: Concept[], signal: AbortSignal, o
 // ---------------- grading ----------------
 
 export function normalizeAnswer(s: string): string {
-  return s
+  return s.normalize("NFC")
+    .replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
     .toLowerCase()
     .replace(/\$|\\,|\\!|\\;|\\text\{([^}]*)\}/g, "$1")
     .replace(/\\left|\\right/g, "")
@@ -408,6 +418,7 @@ export interface ModelGrade {
 }
 
 export async function modelGrade(card: QuestionCard, answer: string, concept: Concept | undefined, signal?: AbortSignal): Promise<ModelGrade> {
+  if(starter(concept) && card.type==="input" && card.numeric) throw new Error("Try a number or use keyboard math like 3*4.");
   const expected =
     card.type === "choice" || card.type === "predict"
       ? `EXPECTED ANSWER: ${card.options[card.answer]}`
@@ -471,6 +482,7 @@ export async function verifyCard(card: Card, concept: Concept | undefined, signa
 
 /** "I don't know": a step-by-step walkthrough of this exact question. */
 export async function walkThrough(card: QuestionCard, concept: Concept | undefined, signal: AbortSignal, onDelta: (full: string) => void) {
+  if(starter(concept) && card.explain)return card.explain;
   const correct =
     card.type === "choice" || card.type === "predict" ? card.options[card.answer] : card.type === "input" ? card.answer : card.type === "order" ? card.items.join(" → ") : (card.explain ?? "");
   const { text } = await ask({
@@ -485,6 +497,7 @@ ${learnerContext()}`,
 }
 
 export async function explainAgain(card: QuestionCard, answer: string, concept: Concept | undefined, signal: AbortSignal, onDelta: (full: string) => void) {
+  if(starter(concept) && card.explain)return card.explain;
   const correct =
     card.type === "choice" || card.type === "predict" ? card.options[card.answer] : card.type === "input" ? card.answer : card.type === "order" ? card.items.join(" → ") : (card.explain ?? "");
   const { text } = await ask({

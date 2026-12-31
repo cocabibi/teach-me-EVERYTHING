@@ -9,6 +9,8 @@ import { Toasts } from "./components/Toasts";
 import { Button, Spinner } from "./components/ui";
 import { Logo } from "./components/Logo";
 import { useLesson } from "./features/lesson/state";
+import {portable} from "./lib/portable";
+import {PhoneNav,PhoneSettings} from "./components/Phone";
 import { LearnView } from "./features/learn/LearnView";
 import { useSync } from "./lib/sync";
 import { useInbox } from "./lib/inbox";
@@ -60,8 +62,8 @@ export function App() {
     // Zoom scales everything (text, spacing, buttons) so nothing gets cut off.
     (document.body.style as CSSStyleDeclaration & { zoom: string }).zoom = textScale === 1 ? "" : String(textScale);
   }, [textScale, highContrast]);
-  useSync(ready);
-  useInbox(ready);
+  useSync(ready && !portable);
+  useInbox(ready && !portable);
   useEffect(() => {
     if (ready) void import("./lib/voice").then((m) => m.checkVoice());
   }, [ready]);
@@ -114,9 +116,9 @@ export function App() {
   return (
     <div className="flex h-full min-h-0">
       <div className="flex min-h-0 min-w-0 flex-1" inert={!!run}>
-      <Sidebar />
+      {!portable && <Sidebar />}
       <main className="relative flex min-w-0 flex-1 flex-col">
-        <TopBar />
+        {portable ? <PhoneNav/> : <TopBar />}
         <div className="workspace-panels flex min-h-0 flex-1">
           {calcOpen && !run && (
             <Suspense fallback={null}>
@@ -133,7 +135,7 @@ export function App() {
               {view === "knowledge" && <KnowledgeView />}
               {view === "progress" && <ProgressView />}
               {view === "bot" && <BotView />}
-              {view === "settings" && <SettingsView />}
+              {view === "settings" && (portable ? <PhoneSettings/> : <SettingsView />)}
             </Suspense>
           </div>
         </div>
@@ -150,7 +152,7 @@ export function App() {
           <Tour />
         </Suspense>
       )}
-      <AgentRequests/>
+      {!portable && <AgentRequests/>}
       <Toasts />
     </div>
   );

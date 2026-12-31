@@ -75,7 +75,7 @@ export function TestPlayer({ run }: { run: LessonRun }) {
     submit: () => {},
   };
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-black">
+    <div data-test-root className="fixed inset-0 z-40 flex flex-col bg-black">
       <div className="drag flex min-h-[max(56px,var(--titlebar-h))] shrink-0 items-center gap-3 border-b border-line-soft pl-[max(12px,var(--titlebar-left))] pr-[max(16px,var(--titlebar-right))]">
         <IconButton label="Leave test" className="no-drag" onClick={() => setQuit(true)}>
           <X />

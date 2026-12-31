@@ -9,27 +9,17 @@
     <title>Teach Me</title>
     <style>
       html, body { background: #000; margin: 0; height: 100%; }
-      /* Startup: the bot pops in with a little bounce, then the name fades up. */
-      #boot { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: #000; transition: opacity 0.45s ease, transform 0.45s ease; }
-      #boot.out { opacity: 0; transform: scale(1.04); pointer-events: none; }
-      #boot .mark { position: relative; width: 92px; height: 92px; }
-      #boot .halo { position: absolute; inset: -60px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 200, 0, 0.22), transparent); opacity: 0; animation: halo 1.4s ease 0.35s forwards; }
-      #boot svg { position: relative; width: 92px; height: 92px; overflow: visible; }
-      #boot svg { opacity: 0; transform-origin: 50% 60%; animation: drop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) 0.1s forwards; }
-      #boot .word { font: 800 22px/1 "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: 0.32em; color: #f4f4f5; opacity: 0; transform: translateY(6px); animation: word 0.6s ease 0.6s forwards; padding-left: 0.32em; }
-      @keyframes drop { from { opacity: 0; transform: translateY(-14px) scale(0.4) rotate(-12deg); } to { opacity: 1; transform: none; } }
-      @keyframes halo { to { opacity: 1; } }
-      @keyframes word { to { opacity: 0.92; transform: none; letter-spacing: 0.22em; } }
-      @media (prefers-reduced-motion: reduce) { #boot * { animation-duration: 1ms !important; animation-delay: 0ms !important; } }
+      #boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #000; }
+      #boot .mark { width: 62px; height: 62px; }
     </style>
   </head>
   <body>
     <div id="boot" role="img" aria-label="Teach Me is starting">
       <div class="mark">
-        <div class="halo"></div>
+
         <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 20 L61.31 44.69 L86 56 L61.31 67.31 L50 92 L38.69 67.31 L14 56 L38.69 44.69 Z" fill="#ffc800" stroke="#ffc800" stroke-width="5" stroke-linejoin="round"/><line x1="50" y1="18" x2="50" y2="9" stroke="#d19c00" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="7.2" r="4.3" fill="#ffffff"/><rect x="35.5" y="47.5" width="29" height="17" rx="7" fill="#0b0d12"/><rect x="41.3" y="50.4" width="4.6" height="7.6" rx="2.3" fill="#ffffff"/><rect x="54.1" y="50.4" width="4.6" height="7.6" rx="2.3" fill="#ffffff"/><path d="M46.6 60.4 Q50 63.2 53.4 60.4" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round"/></svg>
       </div>
-      <div class="word">TEACH ME</div>
+
     </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>

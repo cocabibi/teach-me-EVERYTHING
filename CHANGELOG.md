@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.1
+
+- Whiteboards turn important notes into guided typing and recall practice. Write in Chinese, Arabic and other languages, or edit a draft from your tutor.
+- Start a counting lesson in one tap, without an AI account. The starter course includes five topics with local tests.
+- The iPhone edition includes an installable web app and an unsigned iOS package for personal signing.
+- Solid study backgrounds, a shorter launch screen and better handling of text composition in multilingual answers.
+
 ## 2.4.0
 
 - Set an optional starting point for each goal. The instructor uses your background, earlier explanations and recent mistakes when helping you.

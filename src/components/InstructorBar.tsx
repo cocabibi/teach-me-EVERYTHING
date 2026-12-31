@@ -43,7 +43,7 @@ export function InstructorBar({ onAsk }: { onAsk?: (text: string) => void }) {
           <MessageCircle size={20} />
         </IconButton>
         <input
-          aria-label="Ask your instructor"
+          aria-label="Ask your instructor" dir="auto"
           placeholder={"Ask " + name + (onAsk ? " about this step…" : " anything…")}
           className="h-10 min-w-0 flex-1 bg-transparent outline-none placeholder:text-dim"
           value={text}

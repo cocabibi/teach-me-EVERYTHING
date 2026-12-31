@@ -1,0 +1,82 @@
+name: Teach Me for iPhone
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            mobile/package-lock.json
+      - run: npm ci && npm ci --prefix mobile
+      - run: npm run typecheck && npm test && npm run build:phone
+      - run: npx cap sync ios
+        working-directory: mobile
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: mobile/www
+      - name: Build an unsigned iPhone app for personal signing
+        working-directory: mobile
+        run: |
+          set -eo pipefail
+          VERSION=$(node -p "require('../package.json').version")
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO MARKETING_VERSION="$VERSION" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" build
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          test -s Payload/App.app/public/index.html
+          plutil -lint Payload/App.app/Info.plist
+          lipo Payload/App.app/App -verify_arch arm64
+          /usr/bin/zip -qry "Teach-Me-$VERSION-unsigned.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Teach-Me-iPhone
+          path: mobile/*.ipa
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Teach-Me-iPhone
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for try in {1..60}; do
+            if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" *.ipa
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
+
+  pages:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
