@@ -16,7 +16,7 @@ import { shuffle, uid } from "./util";
 // ---------------- card types ----------------
 
 export type Card =
-  | { type: "teach"; title?: string; body: string; keyIdea?: string }
+  | { type: "teach"; title?: string; body: string; keyIdea?: string; pronounce?: string; language?: string }
   | { type: "predict"; prompt: string; options: string[]; answer: number; explain?: string }
   | { type: "choice"; prompt: string; options: string[]; answer: number; explain?: string; misses?: (string | null)[]; hint?: string }
   | { type: "input"; prompt: string; answer: string; accept?: string[]; numeric?: boolean; tolerance?: number; unit?: string; explain?: string; hint?: string }
@@ -91,7 +91,11 @@ export function normalizeCard(raw: unknown): Card | null {
     case "concept":
     case "explanation": {
       const body = str(r.body || r.text || r.content);
-      return body ? { type: "teach", title: str(r.title, 120) || undefined, body, keyIdea: str(r.keyIdea, 300) || undefined } : null;
+      const phrase = str(r.pronounce, 180).trim();
+      const language = str(r.language, 30);
+      const example = phrase && body.includes(phrase) && /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(language)
+        ? { pronounce: phrase, language } : {};
+      return body ? { type: "teach", title: str(r.title, 120) || undefined, body, keyIdea: str(r.keyIdea, 300) || undefined, ...example } : null;
     }
     case "predict":
     case "choice":

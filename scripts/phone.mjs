@@ -31,6 +31,7 @@ fs.writeFileSync(
     icons: [{ src: "./icon-512.png", sizes: "512x512", type: "image/png" }],
   }),
 );
+fs.cpSync("public/strokes", dir + "strokes", {recursive:true});
 const files = fs
   .readdirSync(dir, { recursive: true, withFileTypes: true })
   .filter((x) => x.isFile())

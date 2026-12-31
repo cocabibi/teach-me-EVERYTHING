@@ -258,3 +258,10 @@ describe("offline starter course", () => {
     expect([0, 1, 2, 3, 4].map((i) => problem(i, 4, 3).answer)).toEqual(["12", "12", "6", "24", "16"]);
   });
 });
+
+it("speaks the language example that is actually shown on the teaching card",()=>{
+  const card = {type:"teach",body:"Say 你好 to greet a friend.",pronounce:"你好",language:"zh-CN"};
+  expect(normalizeCard(card)).toMatchObject(card);
+  expect(normalizeCard({...card,pronounce:"别的"})).not.toHaveProperty("pronounce");
+  expect(normalizeCard({...card,language:"https://example.org"})).not.toHaveProperty("language");
+});

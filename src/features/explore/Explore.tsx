@@ -8,6 +8,7 @@ import { Button, Modal, Segmented, inputCls } from "@/components/ui";
 import { Markdown, sanitizeSvg } from "@/components/Markdown";
 import { Plot } from "@/components/Plot";
 import { MixView } from "../mix/MixView";
+import { Handwriting } from "./Handwriting";
 import { Cell } from "./Cell";
 
 function Counting() {
@@ -260,9 +261,9 @@ export function ExploreView() {
   const [mode,setMode]=useState("mix");
   return <div className="flex h-full flex-col">
     <div className="flex justify-center pt-3">
-      <Segmented value={mode} options={[{value:"mix",label:"Quick mix"},{value:"demos",label:"Demonstrations"}]} onChange={setMode}/>
+      <Segmented value={mode} options={[{value:"mix",label:"Quick mix"},{value:"demos",label:"Demonstrations"},{value:"write",label:"Write"}]} className="justify-center max-[380px]:[&>button]:px-2" onChange={setMode}/>
     </div>
-    <div className="min-h-0 flex-1">{mode==="mix"?<MixView/>:<Demonstrations/>}</div>
+    <div className="min-h-0 flex-1">{mode==="mix"?<MixView/>:mode==="write"?<div className="h-full overflow-y-auto px-4 py-5"><Handwriting/></div>:<Demonstrations/>}</div>
   </div>
 }
 function Demonstrations() {

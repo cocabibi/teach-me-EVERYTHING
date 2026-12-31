@@ -150,6 +150,7 @@ export interface Arm {
 export type ArmGroup = Record<string, Arm>;
 
 export interface Learner {
+  handwriting?: Record<string, { attempts: number; streak: number; due: number; errors: number }>;
   version: number;
   arms: Record<string, ArmGroup>;
   armsByKind?: Record<string, Record<string, ArmGroup>>;

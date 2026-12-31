@@ -31,6 +31,12 @@ Start with the offline counting course. The phone keeps its own progress. It doe
 
 Build the phone site with **npm run build:phone** after installing the root dependencies. For native development, install dependencies in **mobile**, run **npx cap sync ios** there and open **mobile/ios/App/App.xcodeproj** on a Mac. The iPhone workflow builds the unsigned package on a macOS runner.
 
+## Writing and pronunciation
+
+Open **Explore → Write** and paste a phrase. Choose **Watch**, **Trace**, then **Test**. Draw each Chinese character with your finger, a stylus or your mouse. A clean test requires the expected strokes in order and direction. This checks a single reference form, so other valid styles can be rejected. Missing characters use an ungraded pad. With automatic history on, missed characters return after ten minutes and clean tests increase the review interval. The app saves scores locally without storing your pen path.
+
+Use **Listen** on a teaching card, whiteboard line or writing pad. Tap **Slow** to hear it again, or pick an installed language and voice. This playback uses the device’s local voices. For words with several readings, listen to a whole phrase. The app guesses some scripts and uses the device language otherwise. Select the intended voice if the guess is wrong. Install missing speech voices in your device settings.
+
 ## Important notes
 
 Open **Notes → Whiteboard**. Pinned topics and due reviews come first. Each topic can show up to four lines. Edit them yourself or review an AI draft before saving. Pick **Type to remember** to follow the faint text, then try it without the guide. Showing a line schedules another round sooner. Recall is separate from math grades.

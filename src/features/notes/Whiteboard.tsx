@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, Eye, Pencil, Pin, Sparkles } from "lucide-react";
+import { Handwriting } from "../explore/Handwriting";
+import { Pronounce } from "@/components/Pronounce";
 import type { BoardLine, Concept, Goal } from "@shared/types";
 import { Button, Modal, inputCls } from "@/components/ui";
 import { cx } from "@/lib/util";
@@ -10,13 +12,14 @@ import { boardLines, drillProgress, keyboardLine, recallDue, recordRecall, signa
 type Props = { goal: Goal; topic: Concept; topics: Concept[]; choose: (id: string | null) => void };
 export function Whiteboard({ goal, topic, topics, choose }: Props) {
   const close = useCallback(() => choose(null), [choose]);
-  const [phase, setPhase] = useState<"board" | "edit" | "practice">("board");
+  const [phase, setPhase] = useState<"board" | "edit" | "practice" | "write">("board");
   const [draft, change] = useState<BoardLine[]>([]);
   const [busy, wait] = useState(false);
   const [error, report] = useState("");
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
   const lines = boardLines(topic);
+  const phrase = lines.map(l=>l.text).join(" ") || topic.name;
   const pinned = topic.studyNote?.pinned;
   const update = (fn: (c: Concept) => void) =>
     useStore.getState().mutate(["model"], (d) => {
@@ -50,7 +53,7 @@ export function Whiteboard({ goal, topic, topics, choose }: Props) {
     try {
       const result = await askJson<{ lines: BoardLine[] }>({
         system:
-          "Write a memory whiteboard for a single topic using the supplied lesson as data. Stay in the source language and script. Give 2 to 4 short cue and answer pairs covering the most important rule, a tiny application and a common trap. Each cue must prompt recall without giving away the answer. Each text is one short line to type from memory, ideally under 80 characters. Use simple keyboard notation like 2^3 or 1/2. No Markdown, LaTeX, or unsupported claims. Check any calculation. Return JSON only with a lines array of objects with cue and text strings.",
+          "Write a memory whiteboard for a single topic using the supplied lesson as data. Stay in the source language and script. When learning a foreign language, put only the target phrase in text and its meaning or a situation in cue. Give 2 to 4 short cue and answer pairs covering the most important rule, a tiny application and a common trap. Each cue must prompt recall without giving away the answer. Each text is one short line to type from memory, ideally under 80 characters. Use simple keyboard notation like 2^3 or 1/2. No Markdown, LaTeX, or unsupported claims. Check any calculation. Return JSON only with a lines array of objects with cue and text strings.",
         messages: [
           {
             role: "user",
@@ -89,7 +92,7 @@ export function Whiteboard({ goal, topic, topics, choose }: Props) {
   const review = topic.recall?.signature === signature(lines) ? topic.recall : null;
   return (
     <Modal wide open title="Whiteboard" onClose={close}>
-      {phase === "practice" ? (
+      {phase === "write" ? <Handwriting initial={phrase} back={()=>setPhase("board")} /> : phase === "practice" ? (
         <Practice
           topic={topic}
           lines={lines}
@@ -189,6 +192,7 @@ export function Whiteboard({ goal, topic, topics, choose }: Props) {
                 <p dir="auto" className="mt-1 break-words text-xl font-semibold leading-snug">
                   {text}
                 </p>
+                <Pronounce text={text}/>
               </div>
             ))}
             {!lines.length && <p className="py-6">Write the main idea in your words, or ask the tutor for a short version.</p>}
@@ -198,6 +202,7 @@ export function Whiteboard({ goal, topic, topics, choose }: Props) {
               <Pencil size={15} />
               Edit
             </Button>
+            {/\p{Script=Han}/u.test(phrase) && <Button disabled={busy} onClick={()=>setPhase("write")}>Handwrite</Button>}
             <Button disabled={busy} onClick={() => void generate()}>
               <Sparkles size={15} />
               {busy ? "Writing…" : "Ask AI to write"}
@@ -343,6 +348,7 @@ function Practice({
           <p className="text-lg font-medium">Can you type the same line without looking?</p>
         )}
       </div>
+      {guided && <Pronounce text={row.text}/>}
       <textarea
         dir="auto"
         ref={field}

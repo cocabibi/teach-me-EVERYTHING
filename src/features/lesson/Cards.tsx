@@ -2,8 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Lightbulb, X } from "lucide-react";
 import type { LessonCard } from "@/lib/lesson";
 import { Markdown, MathText } from "@/components/Markdown";
-import { inputCls, Kbd } from "@/components/ui";
+import { Handwriting } from "../explore/Handwriting";
+import { Pronounce } from "@/components/Pronounce";
+import { inputCls, Kbd, Modal, Button } from "@/components/ui";
 import { cx, plainText, shuffle } from "@/lib/util";
+import { speakable } from "@/lib/voice";
 import { play } from "@/lib/sound";
 
 export type Answer = number | number[] | string | null;
@@ -18,8 +21,12 @@ export interface CardUIProps {
 }
 
 export function TeachCard({ lc }: { lc: LessonCard }) {
+  const [writing, setWriting] = useState(false);
   const c = lc.card;
   if (c.type !== "teach" && c.type !== "recap") return null;
+  const phrase = c.type === "teach" ? c.pronounce : undefined;
+  const language = c.type === "teach" ? c.language : undefined;
+  const target = phrase || plainText(c.body);
   return (
     <div className="animate-rise">
       {c.type === "recap" ? (
@@ -28,6 +35,12 @@ export function TeachCard({ lc }: { lc: LessonCard }) {
         c.title && <h2 className="mb-3 text-2xl font-extrabold leading-tight tracking-tight break-words">{c.title}</h2>
       )}
       <Markdown text={c.body} className="text-[17px] leading-relaxed text-[#e9e9ec]" />
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 text-dim">
+        {phrase && <strong className="break-words text-ink" dir="auto" lang={language}>{phrase}</strong>}
+        <Pronounce text={phrase || speakable(c.body)} language={language}/>
+        {/\p{Script=Han}/u.test(target) && !/^ja|^ko/i.test(language || "") && <Button variant="ghost" onClick={()=>setWriting(true)}>Handwrite</Button>}
+      </div>
+      {writing && <Modal open title="Practice" onClose={()=>setWriting(false)}><Handwriting initial={target}/></Modal>}
       {c.type === "teach" && c.keyIdea && (
         <div className="mt-5 rounded-2xl border border-accent/40 bg-accent/10 px-5 py-4">
           <div className="mb-1 text-xs font-extrabold uppercase tracking-[0.14em] text-accent-2">Key idea</div>

@@ -1,7 +1,7 @@
 {
   "name": "axiom",
   "productName": "Axiom",
-  "version": "2.4.1",
+  "version": "2.4.2",
   "description": "Teach Me: a tutor that teaches you anything, step by step.",
   "author": {
     "name": "cocabibi",
@@ -12,7 +12,7 @@
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
-    "dev": "node scripts/dev.mjs",
+    "dev": "node scripts/handwriting.mjs && node scripts/dev.mjs",
     "build:phone": "node scripts/notices.mjs && vite build --mode mobile --base ./ --outDir mobile/www && node scripts/phone.mjs",
     "build:web": "node scripts/notices.mjs && vite build",
     "build:server": "node scripts/build-server.mjs",
@@ -46,6 +46,8 @@
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
+    "hanzi-writer": "3.7.3",
+    "hanzi-writer-data": "2.0.1",
     "immer": "^11.2.14",
     "katex": "0.16.47",
     "lucide-react": "^1.85.0",

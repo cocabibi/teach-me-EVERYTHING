@@ -1,6 +1,7 @@
 // Writes public/THIRD_PARTY_NOTICES.txt: the license of every open-source
 // package that ships inside Axiom (the packages bundled into the app, its local
 // server and the accounts bridge, plus everything they depend on).
+import "./handwriting.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,6 +13,7 @@ const SHIPPED = [
   "@modelcontextprotocol/sdk",
   "canvas-confetti",
   "electron-updater",
+  "hanzi-writer",
   "immer",
   "katex",
   "lucide-react",
@@ -62,6 +64,8 @@ const out = [
   "",
   "Electron and Chromium licenses ship next to the app (LICENSE.electron.txt and LICENSES.chromium.html).",
   "The TI-84 Plus CE emulator and CEmu's ROM dumper are listed in ti84/SOURCE.txt, with their licenses beside it.",
+  "",
+  "Chinese stroke data from Make Me a Hanzi via hanzi-writer-data 2.0.1, derived from Arphic Technology fonts. Data files in strokes/ are freely available under the Arphic Public License. See strokes/ARPHICPL.TXT.",
   "",
   ...list.flatMap((p) => ["=".repeat(72), `${p.name} ${p.version}  (${p.license})`, p.home ? p.home.replace(/^git\+/, "") : "", "", p.text || `Licensed under ${p.license}.`, ""]),
 ].join("\n");
