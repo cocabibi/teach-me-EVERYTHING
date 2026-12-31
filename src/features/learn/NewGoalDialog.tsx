@@ -151,19 +151,18 @@ export function NewGoalDialog({ open, onClose, initial = "", onCreated }: { open
         <div className="space-y-4">
           <p className="text-dim">Say it however you like. A class, an exam, a skill, a big dream. Attach notes or a worksheet and the path will follow them.</p>
           <textarea
-            className={`${inputCls} min-h-[96px] resize-none`}
+            className={`${inputCls} min-h-[min(28dvh,220px)] resize-y`}
             placeholder="I want to…"
             value={text}
-            maxLength={2000}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
+              if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
                 e.preventDefault();
                 void go();
               }
             }}
             onPaste={(e) => {
-              if (e.clipboardData.files.length) {
+              if (!e.clipboardData.types.includes("text/plain") && e.clipboardData.files.length) {
                 e.preventDefault();
                 void addFiles(e.clipboardData.files);
               }

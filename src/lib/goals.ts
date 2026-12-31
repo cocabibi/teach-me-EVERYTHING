@@ -172,7 +172,7 @@ export async function createGoal(text: string, context: string, signal: AbortSig
       summary: r.summary,
       capstone: r.capstone,
       emoji: r.emoji,
-      request: text.trim().slice(0, 2000),
+      request: text.trim(),
       context: context ? context.slice(0, 20000) : undefined,
     } as Goal;
     absorbBatch(goalId, r, d);
